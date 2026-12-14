@@ -1,9 +1,9 @@
 {
-  "version": "261214.2",
+  "version": "261214.3",
   "releaseDate": "2026-12-14",
   "pageUrl": "https://gslee-crypto.github.io/research-check-version/",
   "notes": [
-    "RCMS 엑셀  버그 수정 및 오인식 해결",
-    "1단계 타월·기간 초과 취소 자동 상쇄 개선, 비목별 비교표 시인성 대폭 강화"
+    "RCMS 엑셀 버그 수정 및 인식 문제 해결",
+    "1단계 타월·기간 초과 취소 자동 상쇄 개선, 비목별 비교표 시인성 강화"
   ]
 }
