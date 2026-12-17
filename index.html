@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">연구비 집행내역 점검</h1>
-            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.1</span>
+            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.2</span>
           </div>
           <p class="text-[11px] text-slate-500 truncate">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 대조 · 100% 브라우저 로컬 처리</p>
         </div>
@@ -269,7 +269,6 @@
             </label>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnDownloadExcel" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm transition">📊 엑셀 보고서 저장</button>
             <button id="btnDownloadExcel" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">📊 엑셀 보고서 저장</button>
             <button id="btnSaveSnapshot" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">과제 검토 저장</button>
             <button id="btnLoadSnapshot" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">과제 검토 불러오기</button>
@@ -428,7 +427,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-base font-extrabold text-slate-900">상세 사용설명서</h3>
-            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.1</span>
+            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.2</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 비교·점검 실무 가이드</p>
         </div>
@@ -510,7 +509,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-slate-500">현재 버전</div>
-            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.1</div>
+            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.2</div>
           </div>
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
             <div class="text-blue-600">최신 버전</div>
@@ -575,13 +574,13 @@
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script id="embeddedPresets" type="application/json">{}</script>
-  <script id="releaseNotesMeta" type="application/json">["엑셀 보고서 저장(.xlsx, 5개 시트: 점검 요약·비목별 비교표·확인 필요·일치 내역·외부 0원·취소·복원) 기능 복구","확인 필요 검토 메모(memo) 입력·검색·스냅샷·엑셀 출력 연동 및 체크만 해제 시 메모 보존 복구","상세 사용설명서(#manualModal) 카드형·시각적 가이드 및 하단 닫기 버튼 바 복구","이지바로 기본 프리셋 3개 비목 연결값 보정 및 기존 저장소(rc_presets_v5) 구 기본값 자동 치환","미연결·불일치 세세세목 자동 감지 보강, 팝업 사유 안내·기존 연결 유지 옵션 및 세부 설정 (외부 0건) 표시 복구","3단계 반납 허용일 사용자 설정 연동, 차액 비목만 보기 총합계 기준 안내, 파일 로딩 중 중복 실행 방지","HTML 저장 정화·경량화, 검색 캐싱·디바운스(120ms), 3·5단계 Map 색인 최적화, 파일 초기화·교체·삭제 시 확인 기록 자동 비우기"]</script>
+  <script id="releaseNotesMeta" type="application/json">["엑셀 보고서 저장 버튼·이벤트 중복 제거 및 RCMS 기본 프리셋(인건비·전문가활용비) 원형 복구","중복 함수/타이머 변수 정리 및 미연결·불일치 팝업 기존 연결 유지 배지 표시 보완","엑셀 보고서 저장(.xlsx, 5개 시트), 검토 메모, 상세 사용설명서, 이지바로 3종 프리셋 보정 통합 적용","핵심 기능 3중 잠금(Lock Guard & GitHub Actions CI 배포 게이트) 적용으로 기능 누락·변질 원천 차단","HTML 저장 정화·경량화, 검색 캐싱·디바운스(120ms), 3·5단계 Map 최적화, 파일 교체·삭제 시 확인 기록 자동 비우기"]</script>
 
   <script id="appMainScript">
   (function () {
     'use strict';
 
-    const APP_VERSION = '261217.1';
+    const APP_VERSION = '261217.2';
     const VERSION_JSON_URL = 'https://gslee-crypto.github.io/research-check-version/version.json';
     const STORAGE_PRESETS_KEY = 'rc_presets_v5';
     const STORAGE_WORK_KEY = 'rc_work_temp_v5';
@@ -628,8 +627,8 @@
     };
 
     const RCMS_CAT_MAP = {
-      '내부인건비(정)': '내부인건비', '내부 인건비(정)': '내부인건비',
-      '내부인건비(계)': '내부인건비', '내부 인건비(계)': '내부인건비',
+      '내부인건비(정)': '인건비', '내부 인건비(정)': '인건비',
+      '내부인건비(계)': '인건비', '내부 인건비(계)': '인건비',
       '외부인건비': '인건비', '외부 인건비': '인건비',
       '학생인건비': '학생인건비',
       '연구지원인력인건비': '인건비', '연구지원인력 인건비': '인건비',
@@ -642,7 +641,7 @@
       '연구개발과제 관리비': '연구개발과제 관리비',
       '연구재료 제작비': '연구재료 제작비', '시험제품/설비 제작비': '연구재료 제작비',
       '지식재산 창출 활동비': '지식재산 창출 활동비',
-      '기술도입비': '외부 전문기술 활용비', '전문가활용비': '전문가 활용비, 원고료, 강사료',
+      '기술도입비': '외부 전문기술 활용비', '전문가활용비': '외부 전문기술 활용비',
       '연구개발서비스 활용비': '외부 전문기술 활용비', '연구개발서비스 활용비/용역': '외부 전문기술 활용비',
       '회의비': '회의비', '세미나개최비': '회의비', '식대/다과비': '회의비',
       '국내출장비': '출장비', '국외출장비': '출장비',
@@ -812,17 +811,6 @@
       el.textContent = msg;
       box.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
-    }
-
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
     function copyTextSafe(text) {
@@ -1095,16 +1083,7 @@
         }
       } catch (_) {}
     }
-
-    function clearWorkRecords() {
-      state.reviews = {};
-      state.manualPairs = [];
-      state.approvedCross = [];
-      state.undoneKeys = [];
-      try { localStorage.removeItem(STORAGE_WORK_KEY); } catch (_) {}
-    }
-
-    let searchDebounceTimer = null;
+let searchDebounceTimer = null;
     let memoSaveTimer = null;
 
     function triggerDownload(blob, filename) {
@@ -1137,6 +1116,7 @@
       const r = state.reviews[key];
       return (r && typeof r === 'object' && r.memo != null) ? String(r.memo) : '';
     }
+
 
 
     /* ================= 엑셀/CSV 파싱 ================= */
@@ -1615,8 +1595,12 @@
         const mismatchHint = curMapped
           ? `<div class="text-[10px] text-rose-600 font-semibold truncate mt-0.5" title="기존: ${escapeHtml(curMapped)} (외부 없음)">기존: ${escapeHtml(curMapped)} (외부 없음)</div>`
           : '';
+        const initBadgeCls = rec
+          ? 'px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold whitespace-nowrap'
+          : (curMapped && !state.catsB.includes(curMapped) ? 'px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap' : 'hidden');
+        const initBadgeTxt = rec ? '추천 자동선택' : (curMapped && !state.catsB.includes(curMapped) ? '기존 연결 유지' : '');
         return `
-          <div data-unmap-row data-unmap-rec="${escapeHtml(rec)}" class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-xl border ${rec ? 'border-blue-200 bg-blue-50/30' : 'border-amber-200 bg-amber-50/40'} text-xs transition">
+          <div data-unmap-row data-unmap-rec="${escapeHtml(rec)}" data-unmap-prev="${escapeHtml(curMapped)}" class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-xl border ${rec ? 'border-blue-200 bg-blue-50/30' : 'border-amber-200 bg-amber-50/40'} text-xs transition">
             <label class="inline-flex items-start gap-2 min-w-0 sm:w-52 flex-shrink-0 cursor-pointer" title="체크 해제 시 이번 대조에서 제외됩니다">
               <input type="checkbox" data-unmap-check="${escapeHtml(cA)}" checked class="mt-0.5 rounded border-slate-300 text-blue-600 flex-shrink-0" />
               <div class="min-w-0">
@@ -1626,7 +1610,7 @@
             </label>
             <span class="text-slate-400 font-bold hidden sm:inline">→</span>
             <select data-unmap-select="${escapeHtml(cA)}" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400">${optsHtml}</select>
-            <span data-unmap-badge class="${rec ? 'px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold whitespace-nowrap' : 'hidden'}">${rec ? '추천 자동선택' : ''}</span>
+            <span data-unmap-badge class="${initBadgeCls}">${initBadgeTxt}</span>
           </div>
         `;
       }).join('');
@@ -3306,8 +3290,7 @@
       });
 
       $('optZeroRestoreOnly')?.addEventListener('change', (e) => { state.zeroRestoreOnly = e.target.checked; renderDetailTable(); });
-      let searchDebounceTimer = null;
-      $('detailSearchInput')?.addEventListener('input', (e) => {
+$('detailSearchInput')?.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         clearTimeout(searchDebounceTimer);
         searchDebounceTimer = setTimeout(() => renderDetailTable(), 120);
@@ -3430,8 +3413,6 @@ $('detailTbody')?.addEventListener('change', (e) => {
       $('btnLookup30')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = true; renderLookupModal(); } });
       $('btnLookupAll')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = false; renderLookupModal(); } });
       $('lookupSearchInput')?.addEventListener('input', renderLookupModal);
-
-      $('btnDownloadExcel')?.addEventListener('click', downloadExcel);
 
       $('btnSaveSnapshot')?.addEventListener('click', () => {
         const blob = new Blob([JSON.stringify({ type: 'rc_work_snapshot', savedAt: new Date().toISOString(), reviews: state.reviews, manualPairs: state.manualPairs, approvedCross: state.approvedCross, undoneKeys: state.undoneKeys }, null, 2)], { type: 'application/json;charset=utf-8' });
