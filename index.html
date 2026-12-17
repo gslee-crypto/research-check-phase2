@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">연구비 집행내역 점검</h1>
-            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.2</span>
+            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.3</span>
           </div>
           <p class="text-[11px] text-slate-500 truncate">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 대조 · 100% 브라우저 로컬 처리</p>
         </div>
@@ -127,7 +127,7 @@
       <div class="flex items-center gap-2.5 flex-wrap">
         <label for="presetSelect" class="text-xs font-bold text-slate-700">프리셋</label>
         <select id="presetSelect" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="이지바로" selected="">이지바로</option><option value="RCMS">RCMS</option></select>
-        <span id="presetStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">이지바로 적용 (2026-12-11)</span>
+        <span id="presetStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">이지바로 적용 (기본 내장)</span>
         <button id="unmappedBadge" type="button" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition cursor-pointer" title="클릭하여 미연결 세세세목을 바로 연결합니다"></button>
       </div>
 
@@ -269,7 +269,7 @@
             </label>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnDownloadExcel" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">📊 엑셀 보고서 저장</button>
+            <button id="btnDownloadExcel" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition" title="현재 필터와 무관하게 전체 대조 결과를 5개 시트로 저장합니다">📊 엑셀 보고서 저장</button>
             <button id="btnSaveSnapshot" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">과제 검토 저장</button>
             <button id="btnLoadSnapshot" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">과제 검토 불러오기</button>
             <input id="loadSnapshotInput" type="file" accept=".json" class="hidden">
@@ -427,7 +427,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-base font-extrabold text-slate-900">상세 사용설명서</h3>
-            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.2</span>
+            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.3</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 비교·점검 실무 가이드</p>
         </div>
@@ -509,7 +509,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-slate-500">현재 버전</div>
-            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.2</div>
+            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.3</div>
           </div>
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
             <div class="text-blue-600">최신 버전</div>
@@ -574,13 +574,13 @@
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script id="embeddedPresets" type="application/json">{}</script>
-  <script id="releaseNotesMeta" type="application/json">["엑셀 보고서 저장 버튼·이벤트 중복 제거 및 RCMS 기본 프리셋(인건비·전문가활용비) 원형 복구","중복 함수/타이머 변수 정리 및 미연결·불일치 팝업 기존 연결 유지 배지 표시 보완","엑셀 보고서 저장(.xlsx, 5개 시트), 검토 메모, 상세 사용설명서, 이지바로 3종 프리셋 보정 통합 적용","핵심 기능 3중 잠금(Lock Guard & GitHub Actions CI 배포 게이트) 적용으로 기능 누락·변질 원천 차단","HTML 저장 정화·경량화, 검색 캐싱·디바운스(120ms), 3·5단계 Map 최적화, 파일 교체·삭제 시 확인 기록 자동 비우기"]</script>
+  <script id="releaseNotesMeta" type="application/json">["내부 상쇄 및 분할·합산 대조 정확도 개선 (오매칭 방지)","대용량 파일 대조 속도 개선 및 빈 파일 업로드 시 안내 추가","최신 버전 바로 적용 및 HTML 저장 기능 안정화","엑셀 보고서 저장 기준 안내 및 긴 검토 메모 전체 보기 지원"]</script>
 
   <script id="appMainScript">
   (function () {
     'use strict';
 
-    const APP_VERSION = '261217.2';
+    const APP_VERSION = '261217.3';
     const VERSION_JSON_URL = 'https://gslee-crypto.github.io/research-check-version/version.json';
     const STORAGE_PRESETS_KEY = 'rc_presets_v5';
     const STORAGE_WORK_KEY = 'rc_work_temp_v5';
@@ -1119,6 +1119,7 @@ let searchDebounceTimer = null;
 
 
 
+
     /* ================= 엑셀/CSV 파싱 ================= */
     function colIdxToLetter(idx) {
       let n = idx + 1, s = '';
@@ -1199,7 +1200,21 @@ let searchDebounceTimer = null;
             } else {
               let text = new TextDecoder('utf-8').decode(buf);
               if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buf);
-              aoa = text.split(/\r?\n/).map((line) => line.split(','));
+              const parseCsvLine = (line) => {
+              const cells = []; let cur = '', inQ = false;
+              for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                  if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                  else inQ = !inQ;
+                } else if (ch === ',' && !inQ) {
+                  cells.push(cur); cur = '';
+                } else cur += ch;
+              }
+              cells.push(cur);
+              return cells;
+            };
+            aoa = text.split(/\r?\n/).map(parseCsvLine);
             }
             const parsed = parseSheetRows(aoa, side);
             resolve({ name: file.name, headers: parsed.headers, rows: parsed.rows, headerRowIdx: parsed.headerRowIdx });
@@ -1217,11 +1232,13 @@ let searchDebounceTimer = null;
       const prevPreset = state.currentPreset;
       const hadResult = !!state.result;
       let hasOverwrite = false;
+      let loadedRowsSum = 0;
       const runBtn = $('btnRunCompare');
       if (runBtn) { runBtn.disabled = true; runBtn.textContent = '⏳ 파일 읽는 중...'; }
       try {
         for (const f of files) {
           const parsed = await readUploadedFile(f, side);
+          loadedRowsSum += parsed.rows.length;
           const target = side === 'A' ? state.filesA : state.filesB;
           const dupIdx = target.findIndex((x) => x.name === parsed.name);
           if (dupIdx >= 0) { target[dupIdx] = parsed; hasOverwrite = true; }
@@ -1237,7 +1254,11 @@ let searchDebounceTimer = null;
           state.result = null;
           $('resultSection')?.classList.add('hidden');
         }
-        showToast(`${side === 'A' ? '내부' : '외부'} 파일 ${files.length}개 로드 완료` + (hadResult || hasOverwrite ? ' (이전 확인 기록 자동 초기화)' : ''), 'success');
+        if (loadedRowsSum === 0) {
+          showToast(`${side === 'A' ? '내부' : '외부'} 파일에서 데이터 0행 감지 — 시트 구성을 확인해 주세요.`, 'warn');
+        } else {
+          showToast(`${side === 'A' ? '내부' : '외부'} 파일 ${files.length}개 로드 완료` + (hadResult || hasOverwrite ? ' (이전 확인 기록 자동 초기화)' : ''), 'success');
+        }
       } catch (err) {
         showToast(`파일 처리 오류: ${err.message}`, 'error');
       } finally {
@@ -1245,6 +1266,7 @@ let searchDebounceTimer = null;
         updateRunButtonState();
       }
     }
+
 
 
     function rebuildSideAfterFileChange(side) {
@@ -1653,8 +1675,10 @@ let searchDebounceTimer = null;
 
     /* ================= 핵심 대조 알고리즘 (0~5단계) ================= */
     function findSubsetSum(pool, target, maxItems = 4) {
-      const items = pool.slice(0, 18), result = [];
+      const items = pool.slice(0, 25), result = [];
+      let steps = 0;
       function dfs(startIdx, remain, picked) {
+        if (++steps > 5000) return false;
         if (remain === 0 && picked.length >= 2) { result.push(...picked); return true; }
         if (remain <= 0 || picked.length >= maxItems) return false;
         for (let i = startIdx; i < items.length; i++) {
@@ -1667,6 +1691,7 @@ let searchDebounceTimer = null;
       }
       return dfs(0, target, []) ? result : null;
     }
+
 
     function runComparison() {
       if (!state.filesA.length || !state.filesB.length) return;
@@ -1823,12 +1848,20 @@ let searchDebounceTimer = null;
         }
       });
 
+      // 0단계: 외부 음수 반납 ↔ 내부 대변 일치 (Map 색인)
+      const creditsByNormAmt = new Map();
+      creditsA.forEach((c) => {
+        if (c.matched || !c.catNorm) return;
+        const k = `${c.catNorm}:${c.amt}`;
+        if (!creditsByNormAmt.has(k)) creditsByNormAmt.set(k, []);
+        creditsByNormAmt.get(k).push(c);
+      });
       returnsB.forEach((ret) => {
         if (ret.matched) return;
         const targetAmt = Math.abs(ret.amt);
         let bestC = null, bestGap = 9999;
-        creditsA.forEach((c) => {
-          if (c.matched || c.amt !== targetAmt || c.catNorm !== ret.catNorm || isUndone(c.key, ret.key)) return;
+        (creditsByNormAmt.get(`${ret.catNorm}:${targetAmt}`) || []).forEach((c) => {
+          if (c.matched || isUndone(c.key, ret.key)) return;
           const gap = getMinDateGap(c, ret);
           if (gap < bestGap) { bestGap = gap; bestC = c; }
         });
@@ -1843,14 +1876,25 @@ let searchDebounceTimer = null;
         }
       });
 
+      // 1단계: 내부 당월 상쇄 (Map 색인 · 정방향 우선 가점 · 4일 초과 역전은 적요 일치 시만 허용)
+      const debitsByCatAmt = new Map();
+      debitsA.forEach((d) => {
+        if (d.matched) return;
+        const k = `${d.catA}:${d.amt}`;
+        if (!debitsByCatAmt.has(k)) debitsByCatAmt.set(k, []);
+        debitsByCatAmt.get(k).push(d);
+      });
       creditsA.forEach((c) => {
         if (c.matched) return;
         let bestD = null, bestScore = -1;
-        debitsA.forEach((d) => {
-          if (d.matched || d.amt !== c.amt || d.catA !== c.catA || isUndone(d.key, c.key)) return;
+        (debitsByCatAmt.get(`${c.catA}:${c.amt}`) || []).forEach((d) => {
+          if (d.matched || isUndone(d.key, c.key)) return;
           const gap = diffDays(d.date, c.date);
           if (gap > opts.refundDays) return;
-          const score = (descPrefixMatch(d.desc, c.desc, opts.prefixLen) ? 2000 : 0) + Math.max(0, 1000 - gap * 10);
+          const descOk = descPrefixMatch(d.desc, c.desc, opts.prefixLen);
+          const isReverse = Boolean(d.date && c.date && c.date < d.date && gap > 3);
+          if (isReverse && !descOk) return;
+          const score = (descOk ? 2000 : 0) + (isReverse ? 0 : 1500) + Math.max(0, 1000 - gap * 10);
           if (score > bestScore) { bestScore = score; bestD = d; }
         });
         if (bestD) {
@@ -1864,6 +1908,7 @@ let searchDebounceTimer = null;
         }
       });
 
+      // 2단계: 1:1 정밀 일치
       const listBByAmt = new Map();
       listB.forEach((b) => {
         if (b.matched) return;
@@ -1891,15 +1936,18 @@ let searchDebounceTimer = null;
         }
       });
 
+      // 1-2차: 타월 내부 상쇄 (Map 색인 · 정방향 우선 · 4일 초과 역전은 적요 일치 시만 허용)
       creditsA.forEach((c) => {
         if (c.matched) return;
         let bestD = null, bestScore = -1;
-        debitsA.forEach((d) => {
-          if (d.matched || d.amt !== c.amt || d.catA !== c.catA || isUndone(d.key, c.key)) return;
+        (debitsByCatAmt.get(`${c.catA}:${c.amt}`) || []).forEach((d) => {
+          if (d.matched || isUndone(d.key, c.key)) return;
           const gap = diffDays(d.date, c.date);
           const descOk = descPrefixMatch(d.desc, c.desc, opts.prefixLen);
+          const isReverse = Boolean(d.date && c.date && c.date < d.date && gap > 3);
+          if (isReverse && !descOk) return;
           if (!descOk && gap > 120) return;
-          const score = (descOk ? 2000 : 0) + Math.max(0, 1000 - gap);
+          const score = (descOk ? 2000 : 0) + (isReverse ? 0 : 1500) + Math.max(0, 1000 - gap);
           if (score > bestScore) { bestScore = score; bestD = d; }
         });
         if (bestD) {
@@ -1913,7 +1961,7 @@ let searchDebounceTimer = null;
         }
       });
 
-      // 3단계: 반납 차감 일치 (RCMS 복원공급금액 검증 포함 · 사용자 반납 허용일 연동)
+      // 3단계: 반납 차감 일치 (RCMS 복원공급금액 검증 · 사용자 반납 허용일 연동 · keyC 보관)
       const creditIndex = new Map();
       creditsA.forEach((c) => {
         if (c.matched || !c.catNorm) return;
@@ -1960,12 +2008,12 @@ let searchDebounceTimer = null;
             date: bestPair.d.date, dateB: b.date, regDateB: b.regDate, catA: bestPair.d.catA, catB: b.catB, groupKey: b.catB,
             voucher: bestPair.d.voucher,
             descA: `${bestPair.d.desc} (차변 ${fmtWon(bestPair.d.amt)} - 대변 ${fmtWon(bestPair.c.amt)})`,
-            descB: b.desc, amt: b.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0, keyA: bestPair.d.key, keyB: b.key
+            descB: b.desc, amt: b.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0, keyA: bestPair.d.key, keyB: b.key, keyC: bestPair.c.key
           });
         }
       });
 
-      // 4단계: 분할·합산 매칭 (1:N 및 N:1)
+      // 4단계: 분할·합산 매칭 (1:N 및 N:1 · 인명 충돌 검증 포함)
       if (opts.enableSubset) {
         const unBByCat = new Map();
         listB.forEach((b) => {
@@ -1975,7 +2023,7 @@ let searchDebounceTimer = null;
         });
         debitsA.forEach((a) => {
           if (a.matched || !a.catNorm) return;
-          const pool = (unBByCat.get(a.catNorm) || []).filter((b) => !b.matched && b.amt < a.amt && !isUndone(a.key, b.key));
+          const pool = (unBByCat.get(a.catNorm) || []).filter((b) => !b.matched && b.amt < a.amt && !hasConflictingNames(a, b) && !isUndone(a.key, b.key));
           if (pool.length < 2) return;
           pool.sort((x, y) => getMinDateGap(a, x) - getMinDateGap(a, y));
           const sub = findSubsetSum(pool, a.amt, 4);
@@ -1999,7 +2047,7 @@ let searchDebounceTimer = null;
         });
         listB.forEach((b) => {
           if (b.matched || !b.catNorm) return;
-          const pool = (unAByCat.get(b.catNorm) || []).filter((a) => !a.matched && a.amt < b.amt && !isUndone(a.key, b.key));
+          const pool = (unAByCat.get(b.catNorm) || []).filter((a) => !a.matched && a.amt < b.amt && !hasConflictingNames(a, b) && !isUndone(a.key, b.key));
           if (pool.length < 2) return;
           pool.sort((x, y) => getMinDateGap(x, b) - getMinDateGap(y, b));
           const sub = findSubsetSum(pool, b.amt, 4);
@@ -2073,6 +2121,7 @@ let searchDebounceTimer = null;
       matchedList.forEach((x) => { x._searchHay = buildHay(x); });
       zeroListB.forEach((x) => { x._searchHay = buildHay(x); });
       debitsA.forEach((x) => { x._searchHay = buildHay(x); });
+
 
 
       const groupMap = new Map(), usedExtNorms = new Set();
@@ -2507,7 +2556,7 @@ let searchDebounceTimer = null;
                 <td class="px-3 py-2 whitespace-nowrap">${catHtml}</td>
                 <td class="px-3 py-2">${descHtml}</td>
                 <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ${item.amt < 0 ? 'text-rose-600' : 'text-slate-900'}"><div>${fmtWon(item.amt)}</div>${restoreBadgeHtml}</td>
-                <td class="px-3 py-2"><input type="text" data-review-memo="${escapeHtml(item.key)}" value="${escapeHtml(memoVal)}" placeholder="메모 입력..." class="w-full min-w-[130px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500" /></td>
+                <td class="px-3 py-2"><input type="text" data-review-memo="${escapeHtml(item.key)}" value="${escapeHtml(getMemo(item.key))}" title="${escapeHtml(getMemo(item.key))}" placeholder="메모 입력..." class="w-full min-w-[140px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500" /></td>
                 <td class="px-3 py-2 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1">${btns.join('')}</div></td>
               </tr>
             `;
@@ -2722,7 +2771,6 @@ let searchDebounceTimer = null;
         });
       };
 
-      // 1. 점검 요약 시트
       const aoaSummary = [
         ['항목', '내용'],
         ['대조 일시', localTimeStr],
@@ -2746,7 +2794,6 @@ let searchDebounceTimer = null;
       formatSheet(ws1, aoaSummary, [1]);
       XLSX.utils.book_append_sheet(wb, ws1, '점검 요약');
 
-      // 2. 비목별 비교표 시트
       const uncheckedByCatA = new Map(), uncheckedByExtNorm = new Map();
       res.checkList.forEach((item) => {
         if (isChecked(item.key)) return;
@@ -2774,7 +2821,6 @@ let searchDebounceTimer = null;
       formatSheet(ws2, aoaCat, [2, 3, 4, 5, 6, 8, 9]);
       XLSX.utils.book_append_sheet(wb, ws2, '비목별 비교표');
 
-      // 3. 확인 필요 시트
       const typeLabelMap = { ONLY_A: '내부만 존재', ONLY_B: '외부만 존재', CAT_MISMATCH: '비목 불일치', CREDIT_A: '미연결 수입(대변)', RETURN_B: '외부 반납(미연결)' };
       const aoaCheck = [['확인여부', '구분', '집행일자', '등록일자', '세세세목', '외부 항목', '적요/품목', '발의번호', '금액', '복원공급금액', '검토 메모']];
       res.checkList.forEach((item) => {
@@ -2790,7 +2836,6 @@ let searchDebounceTimer = null;
       formatSheet(ws3, aoaCheck, [8, 9]);
       XLSX.utils.book_append_sheet(wb, ws3, '확인 필요');
 
-      // 4. 일치 내역 시트 (내부 상쇄 건은 외부금액 0, 차액 0)
       const aoaMatch = [['매칭 단계', '내부 일자', '외부 일자', '세세세목', '외부 항목', '내부 적요', '외부 품목', '발의번호', '내부 금액', '외부 금액', '차액', '복원공급금액']];
       res.matchedList.forEach((m) => {
         const extAmt = m.isInternalOffset ? 0 : (m.amtB || 0);
@@ -2804,7 +2849,6 @@ let searchDebounceTimer = null;
       formatSheet(ws4, aoaMatch, [8, 9, 10, 11]);
       XLSX.utils.book_append_sheet(wb, ws4, '일치 내역');
 
-      // 5. 외부 0원·취소·복원 시트
       const aoaZero = [['집행일자', '등록일자', '외부 항목', '적요/품목', '집행금액', '복원공급금액', '집행 반영 여부', '상태']];
       res.zeroListB.forEach((z) => {
         aoaZero.push([
@@ -2818,7 +2862,7 @@ let searchDebounceTimer = null;
 
       const fname = `연구비_점검보고서_${localDateStr}.xlsx`;
       XLSX.writeFile(wb, fname);
-      showToast(`${fname} 저장 완료`, 'success');
+      showToast(`${fname} 저장 완료 (전체 대조 결과)`, 'success');
     }
 
     function saveSingleHtml() {
@@ -2841,6 +2885,8 @@ let searchDebounceTimer = null;
       setTxt('headerInfoA', ''); setTxt('headerInfoB', '');
       setHtml('fileListA', ''); setHtml('fileListB', '');
       setTxt('collapsedFilesA', '-'); setTxt('collapsedFilesB', '-');
+      setTxt('presetStatusBadge', '이지바로 적용 (기본 내장)');
+      setHtml('presetSelect', '<option value="이지바로" selected>이지바로</option><option value="RCMS">RCMS</option>');
       setTxt('kpiInternalNet', '0원'); setTxt('kpiInternalSub', '-');
       setTxt('kpiExternalTotal', '0원'); setTxt('kpiExternalSub', '-');
       setTxt('kpiDiffTotal', '0원'); setTxt('kpiDiffSub', '-');
@@ -3324,6 +3370,7 @@ $('detailTbody')?.addEventListener('input', (e) => {
         const memoEl = e.target.closest('[data-review-memo]');
         if (!memoEl) return;
         const k = memoEl.dataset.reviewMemo;
+        memoEl.title = memoEl.value;
         state.reviews[k] = { checked: isChecked(k), memo: memoEl.value };
         clearTimeout(memoSaveTimer);
         memoSaveTimer = setTimeout(() => saveWorkTemp(), 250);
@@ -3333,6 +3380,7 @@ $('detailTbody')?.addEventListener('change', (e) => {
         const memoEl = e.target.closest('[data-review-memo]');
         if (memoEl) {
           const k = memoEl.dataset.reviewMemo;
+          memoEl.title = memoEl.value;
           state.reviews[k] = { checked: isChecked(k), memo: memoEl.value };
           clearTimeout(memoSaveTimer);
           saveWorkTemp();
@@ -3350,6 +3398,7 @@ $('detailTbody')?.addEventListener('change', (e) => {
           renderTypeChipsBar();
         }
       });
+
 
 
       $('detailTbody')?.addEventListener('click', (e) => {
@@ -3463,7 +3512,7 @@ $('detailTbody')?.addEventListener('change', (e) => {
       $('btnOpenManual')?.addEventListener('click', () => $('manualModal')?.classList.remove('hidden'));
       $('btnSaveHtml')?.addEventListener('click', saveSingleHtml);
       $('btnCheckUpdate')?.addEventListener('click', () => checkUpdate(false));
-      $('btnReloadLatestPage')?.addEventListener('click', () => location.reload());
+      $('btnReloadLatestPage')?.addEventListener('click', () => { const url = new URL(location.href); url.searchParams.set('v', String(Date.now())); location.replace(url.toString()); });
       $('btnUpdateBackupPreset')?.addEventListener('click', () => $('btnExportPreset')?.click());
       $('btnConfirmPrimary')?.addEventListener('click', () => { $('confirmModal').classList.add('hidden'); if (typeof state.confirmPrimaryCb === 'function') state.confirmPrimaryCb(); });
       $('btnConfirmSecondary')?.addEventListener('click', () => { $('confirmModal').classList.add('hidden'); if (typeof state.confirmSecondaryCb === 'function') state.confirmSecondaryCb(); });
