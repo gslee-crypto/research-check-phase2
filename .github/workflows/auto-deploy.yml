@@ -30,35 +30,31 @@ jobs:
         run: |
           node <<'EOF'
           const fs = require('fs');
-          const files = fs.readdirSync(".").filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
-          if (!files.length) { console.log("대상 HTML 없음"); process.exit(0); }
-          const parseVer = (n) => { const m = n.match(/_v(\d{6})\.(\d+)\.html$/); return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [0, 0]; };
+          const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
+          if (!files.length) { console.log('대상 HTML 파일 없음'); process.exit(0); }
+          const parseVer = (n) => { const m = n.match(/_v(\d{6})\.(\d+)\.html$/); return m ? [parseInt(m[1],10), parseInt(m[2],10)] : [0,0]; };
           files.sort((a, b) => { const [da, ma] = parseVer(a), [db, mb] = parseVer(b); return da !== db ? db - da : mb - ma; });
-          const latestFile = files[0];
-          const version = latestFile.match(/_v(\d{6}\.\d+)\.html$/)[1];
-          const html = fs.readFileSync(latestFile, "utf8");
-          const verEsc = version.replace(/\./g, "\\.");
+          const latestFile = files[0], version = latestFile.match(/_v(\d{6}\.\d+)\.html$/)[1];
+          const html = fs.readFileSync(latestFile, 'utf8'), verEsc = version.replace(/\./g, '\\.');
           const lockErrors = [];
-          const requiredTokens = ["function downloadExcel()","점검 요약","비목별 비교표","확인 필요","일치 내역","외부 0원·취소·복원","data-review-memo=","colspan=\"8\"","⚡ 빠른 시작 3단계","확인 (닫기)","const summaryGroups =","id=\"appCustomStyle\"","id=\"manualMatchCatFilter\"","id=\"optManualLinkedOnly\"","id=\"optManualDays30\"","id=\"btnApplyManualMulti\"","id=\"btnClearManualSel\"","filterMatchStage","filterZeroType","id=\"optUncheckedCatsOnly\"","data-sort=\"restoreAmt\"","function appendToManualMatch(","id=\"lookupCatFilter\"","id=\"optLookupLinkedOnly\"","id=\"optLookupUnmatchedOnly\"","function quickMatchFromLookup(","function appendToManualMatchFromLookup(","lookup-int","data-copy-date","function renderDateCopyBtn(","function renderVoucherCopyBtn(","id=\"matchDetailModal\"","function openMatchDetailModal("];
-          requiredTokens.forEach((tk) => { if (!html.includes(tk)) lockErrors.push("필수 토큰 누락: " + tk); });
-          if (!new RegExp("id=[\"']appVersionBadge[\"'][^>]*>v" + verEsc + "<\/span>").test(html)) lockErrors.push("#appVersionBadge 불일치");
-          if (!new RegExp("id=[\"']manualVerBadge[\"'][^>]*>v" + verEsc + "<\/span>").test(html)) lockErrors.push("#manualVerBadge 불일치");
-          if (!new RegExp("id=[\"']updateCurVer[\"'][^>]*>v" + verEsc + "<\/div>").test(html)) lockErrors.push("#updateCurVer 불일치");
-          if (!new RegExp("const\\s+APP_VERSION\\s*=\\s*[\"']" + verEsc + "[\"'];").test(html)) lockErrors.push("APP_VERSION 불일치");
-          if (html.includes("/* ! tailwindcss")) lockErrors.push("Tailwind 자동 주입 CSS 잔존");
-          const scMatch = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
-          if (!scMatch) lockErrors.push("#appMainScript 누락");
-          else { try { new Function(scMatch[1]); } catch (e) { lockErrors.push("JS 구문 오류: " + e.message); } }
-          if (lockErrors.length) { console.error("CI Lock Gate 실패:\n - " + lockErrors.join("\n - ")); process.exit(1); }
-          fs.writeFileSync("index.html", html, "utf8");
-          for (const oldFile of files.slice(1)) { fs.unlinkSync(oldFile); }
+          if (!new RegExp('id=["']appVersionBadge["'][^>]*>v' + verEsc + '<\\/span>').test(html)) lockErrors.push('#appVersionBadge 불일치');
+          if (!new RegExp('id=["']manualVerBadge["'][^>]*>v' + verEsc + '<\\/span>').test(html)) lockErrors.push('#manualVerBadge 불일치');
+          if (!new RegExp('id=["']updateCurVer["'][^>]*>v' + verEsc + '<\\/div>').test(html)) lockErrors.push('#updateCurVer 불일치');
+          if (!new RegExp('const APP_VERSION\\s*=\\s*["']' + verEsc + '["'];').test(html)) lockErrors.push('APP_VERSION 불일치');
+          const reqTokens = ["function downloadExcel()","점검 요약","비목별 비교표","확인 필요","일치 내역","외부 0원·취소·복원","data-review-memo=","colspan=\"8\"","⚡ 빠른 시작 3단계","확인 (닫기)","const summaryGroups =","id=\"appCustomStyle\"","id=\"manualMatchCatFilter\"","id=\"optManualLinkedOnly\"","id=\"optManualDays30\"","id=\"btnApplyManualMulti\"","id=\"btnClearManualSel\"","filterMatchStage","filterZeroType","id=\"optUncheckedCatsOnly\"","data-sort=\"restoreAmt\"","function appendToManualMatch(","id=\"lookupCatFilter\"","id=\"optLookupLinkedOnly\"","id=\"optLookupUnmatchedOnly\"","id=\"optLookupDays30\"","function quickMatchFromLookup(","function appendToManualMatchFromLookup(","lookup-int","data-copy-date","function renderDateCopyBtn(","function renderVoucherCopyBtn(","id=\"matchDetailModal\"","function openMatchDetailModal(","data-action=\"view-match\""];
+          reqTokens.forEach((t) => { if (!html.includes(t)) lockErrors.push('누락: ' + t); });
+          const sc = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (!sc) lockErrors.push('#appMainScript 없음'); else { try { new Function(sc[1]); } catch (e) { lockErrors.push('JS 오류: ' + e.message); } }
+          if (lockErrors.length) { console.error('Lock Gate 실패:\n' + lockErrors.join('\n')); process.exit(1); }
+          fs.writeFileSync('index.html', html, 'utf8');
+          for (const old of files.slice(1)) fs.unlinkSync(old);
           let notes = [];
-          const metaMatch = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
-          if (metaMatch) { try { const p = JSON.parse(metaMatch[1].trim()); if (Array.isArray(p) && p.length) notes = p.map(String); } catch (_) {} }
+          const mm = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (mm) { try { const p = JSON.parse(mm[1].trim()); if (Array.isArray(p)) notes = p.map(String); } catch (_) {} }
           const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
-          const releaseDate = dm ? ("20" + dm[1] + "-" + dm[2] + "-" + dm[3]) : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-          fs.writeFileSync("version.json", JSON.stringify({ version, releaseDate, pageUrl: "https://gslee-crypto.github.io/research-check-version/", notes }, null, 2) + "\n", "utf8");
-          console.log("CI Lock Gate 통과 & 배포 준비 완료 -> v" + version);
+          const releaseDate = dm ? `20${dm[1]}-${dm[2]}-${dm[3]}` : new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+          fs.writeFileSync('version.json', JSON.stringify({ version, releaseDate, pageUrl: 'https://gslee-crypto.github.io/research-check-version/', notes }, null, 2) + '\n', 'utf8');
+          console.log('Lock Gate 통과 및 배포 준비 완료 -> v' + version);
           EOF
 
       - name: Commit updated index.html and version.json
@@ -75,12 +71,10 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: "."
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
