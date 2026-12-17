@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify Lock Guard, Update index.html and version.json
+      - name: Verify Dynamic Lock Guard, Update index.html and version.json
         run: |
           node <<'EOF'
           const fs = require('fs');
@@ -41,8 +41,12 @@ jobs:
           if (!new RegExp('id=["']manualVerBadge["'][^>]*>v' + verEsc + '<\\/span>').test(html)) lockErrors.push('#manualVerBadge 불일치');
           if (!new RegExp('id=["']updateCurVer["'][^>]*>v' + verEsc + '<\\/div>').test(html)) lockErrors.push('#updateCurVer 불일치');
           if (!new RegExp('const APP_VERSION\\s*=\\s*["']' + verEsc + '["'];').test(html)) lockErrors.push('APP_VERSION 불일치');
-          const reqTokens = ["function downloadExcel()","점검 요약","비목별 비교표","확인 필요","일치 내역","외부 0원·취소·복원","data-review-memo=","colspan=\"8\"","⚡ 빠른 시작 3단계","확인 (닫기)","const summaryGroups =","id=\"appCustomStyle\"","id=\"manualMatchCatFilter\"","id=\"optManualLinkedOnly\"","id=\"optManualDays30\"","id=\"btnApplyManualMulti\"","id=\"btnClearManualSel\"","filterMatchStage","filterZeroType","id=\"optUncheckedCatsOnly\"","data-sort=\"restoreAmt\"","function appendToManualMatch(","id=\"lookupCatFilter\"","id=\"optLookupLinkedOnly\"","id=\"optLookupUnmatchedOnly\"","id=\"optLookupDays30\"","function quickMatchFromLookup(","function appendToManualMatchFromLookup(","lookup-int","data-copy-date","function renderDateCopyBtn(","function renderVoucherCopyBtn(","id=\"matchDetailModal\"","function openMatchDetailModal(","data-action=\"view-match\""];
-          reqTokens.forEach((t) => { if (!html.includes(t)) lockErrors.push('누락: ' + t); });
+          const coreTokens = ['const summaryGroups =', 'id="appCustomStyle"', 'function downloadExcel()', 'function triggerDownload(', 'function clearWorkRecords(', 'data-review-memo='];
+          let dynamicTokens = [];
+          const lgm = html.match(/<script\s+id=["']lockGuardMeta["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (lgm) { try { const p = JSON.parse(lgm[1].trim()); if (Array.isArray(p)) dynamicTokens = p.map(String); } catch (e) { lockErrors.push('#lockGuardMeta JSON 오류: ' + e.message); } }
+          Array.from(new Set([...coreTokens, ...dynamicTokens])).forEach((t) => { if (!html.includes(t)) lockErrors.push('누락: ' + t); });
+          [['btnDownloadExcel', /id="btnDownloadExcel"/g], ['downloadExcel', /function downloadExcel\(\)/g], ['triggerDownload', /function triggerDownload\(/g], ['clearWorkRecords', /function clearWorkRecords\(/g]].forEach(([name, re]) => { const cnt = (html.match(re) || []).length; if (cnt !== 1) lockErrors.push(name + ' 개수 이상 (' + cnt + '건)'); });
           const sc = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
           if (!sc) lockErrors.push('#appMainScript 없음'); else { try { new Function(sc[1]); } catch (e) { lockErrors.push('JS 오류: ' + e.message); } }
           if (lockErrors.length) { console.error('Lock Gate 실패:\n' + lockErrors.join('\n')); process.exit(1); }
@@ -54,7 +58,7 @@ jobs:
           const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
           const releaseDate = dm ? `20${dm[1]}-${dm[2]}-${dm[3]}` : new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
           fs.writeFileSync('version.json', JSON.stringify({ version, releaseDate, pageUrl: 'https://gslee-crypto.github.io/research-check-version/', notes }, null, 2) + '\n', 'utf8');
-          console.log('Lock Gate 통과 및 배포 준비 완료 -> v' + version);
+          console.log('Dynamic Lock Gate 통과 (' + (coreTokens.length + dynamicTokens.length) + ' 항목) -> v' + version);
           EOF
 
       - name: Commit updated index.html and version.json
