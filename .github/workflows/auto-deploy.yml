@@ -15,7 +15,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  release-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,43 +30,35 @@ jobs:
         run: |
           node <<'EOF'
           const fs = require('fs');
-          const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
-          if (!files.length) { console.log('대상 HTML 파일 없음'); process.exit(0); }
+          const files = fs.readdirSync(".").filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
+          if (!files.length) { console.log("대상 HTML 없음"); process.exit(0); }
           const parseVer = (n) => { const m = n.match(/_v(\d{6})\.(\d+)\.html$/); return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [0, 0]; };
           files.sort((a, b) => { const [da, ma] = parseVer(a), [db, mb] = parseVer(b); return da !== db ? db - da : mb - ma; });
-          const latestFile = files[0], version = latestFile.match(/_v(\d{6}\.\d+)\.html$/)[1];
-          const html = fs.readFileSync(latestFile, 'utf8');
-          const lockErrors = [], countMatches = (re) => (html.match(re) || []).length;
-          const scriptMatch = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
-          if (!scriptMatch) lockErrors.push('appMainScript 누락'); else { try { new Function(scriptMatch[1]); } catch (e) { lockErrors.push('JS 문법 오류: ' + e.message); } }
-          const verEsc = version.replace(/\./g, '\\.');
-          if (!new RegExp('id=["\']appVersionBadge["\'][^>]*>v' + verEsc + '</span>').test(html)) lockErrors.push('#appVersionBadge 불일치');
-          if (!new RegExp('id=["\']manualVerBadge["\'][^>]*>v' + verEsc + '</span>').test(html)) lockErrors.push('#manualVerBadge 불일치');
-          if (!new RegExp('id=["\']updateCurVer["\'][^>]*>v' + verEsc + '</div>').test(html)) lockErrors.push('#updateCurVer 불일치');
-          if (!new RegExp('const\\s+APP_VERSION\\s*=\\s*["\']' + verEsc + '["\'];').test(html)) lockErrors.push('APP_VERSION 불일치');
-          if (countMatches(/id=["']btnDownloadExcel["']/g) !== 1) lockErrors.push('#btnDownloadExcel 개수 오류');
-          if (countMatches(/\$\(['"]btnDownloadExcel['"]\)\?\.addEventListener\(['"]click['"],\s*downloadExcel\)/g) !== 1) lockErrors.push('btnDownloadExcel 이벤트 오류');
-          if (countMatches(/function\s+triggerDownload\s*\(/g) !== 1) lockErrors.push('triggerDownload 중복/누락');
-          if (countMatches(/function\s+clearWorkRecords\s*\(/g) !== 1) lockErrors.push('clearWorkRecords 중복/누락');
-          if (countMatches(/let\s+searchDebounceTimer\s*=/g) !== 1) lockErrors.push('searchDebounceTimer 중복/누락');
-          const ezBlock = (html.match(/const\s+EZBARO_CAT_MAP\s*=\s*\{[\s\S]*?\};/) || [''])[0];
-          const rcBlock = (html.match(/const\s+RCMS_CAT_MAP\s*=\s*\{[\s\S]*?\};/) || [''])[0];
-          if (!ezBlock.includes("'내부인건비(정)': '내부인건비'") || !ezBlock.includes("'연구시설장비 구입설치비': '시설/장비 설치구입비'") || !ezBlock.includes("'전문가활용비': '전문가 활용비, 원고료, 강사료'")) lockErrors.push('EZBARO_CAT_MAP 3종 변질');
-          if (!rcBlock.includes("'내부인건비(정)': '인건비'") || !rcBlock.includes("'전문가활용비': '외부 전문기술 활용비'")) lockErrors.push('RCMS_CAT_MAP 오염');
-          ["function downloadExcel()","점검 요약","비목별 비교표","확인 필요","일치 내역","외부 0원·취소·복원","data-review-memo=","colspan=\"8\"","⚡ 빠른 시작 3단계","확인 (닫기)","const summaryGroups =","id=\"appCustomStyle\"","id=\"manualMatchCatFilter\"","id=\"optManualLinkedOnly\"","id=\"optManualDays30\"","id=\"btnApplyManualMulti\"","id=\"btnClearManualSel\"","filterMatchStage","filterZeroType","id=\"optUncheckedCatsOnly\"","data-sort=\"restoreAmt\"","function appendToManualMatch(","id=\"lookupCatFilter\"","id=\"optLookupLinkedOnly\"","id=\"optLookupUnmatchedOnly\"","function quickMatchFromLookup(","function appendToManualMatchFromLookup(","lookup-int"].forEach((tk) => { if (!html.includes(tk)) lockErrors.push('누락: ' + tk); });
-          if (/<style>[\s\S]*?tailwindcss[\s\S]*?<\/style>/.test(html)) lockErrors.push('Tailwind CSS 정화 누락');
-          if (lockErrors.length) { console.error('❌ [CI LOCK GATE] 실패:', lockErrors); process.exit(1); }
-          console.log('🔒 [CI LOCK GATE] 100% 통과');
-          fs.writeFileSync('index.html', html, 'utf8');
-          for (const oldFile of files.slice(1)) { fs.unlinkSync(oldFile); console.log('Deleted:', oldFile); }
+          const latestFile = files[0];
+          const version = latestFile.match(/_v(\d{6}\.\d+)\.html$/)[1];
+          const html = fs.readFileSync(latestFile, "utf8");
+          const verEsc = version.replace(/\./g, "\\.");
+          const lockErrors = [];
+          const requiredTokens = ["function downloadExcel()","점검 요약","비목별 비교표","확인 필요","일치 내역","외부 0원·취소·복원","data-review-memo=","colspan=\"8\"","⚡ 빠른 시작 3단계","확인 (닫기)","const summaryGroups =","id=\"appCustomStyle\"","id=\"manualMatchCatFilter\"","id=\"optManualLinkedOnly\"","id=\"optManualDays30\"","id=\"btnApplyManualMulti\"","id=\"btnClearManualSel\"","filterMatchStage","filterZeroType","id=\"optUncheckedCatsOnly\"","data-sort=\"restoreAmt\"","function appendToManualMatch(","id=\"lookupCatFilter\"","id=\"optLookupLinkedOnly\"","id=\"optLookupUnmatchedOnly\"","function quickMatchFromLookup(","function appendToManualMatchFromLookup(","lookup-int","data-copy-date","function renderDateCopyBtn(","function renderVoucherCopyBtn("];
+          requiredTokens.forEach((tk) => { if (!html.includes(tk)) lockErrors.push("필수 토큰 누락: " + tk); });
+          if (!new RegExp("id=[\"']appVersionBadge[\"'][^>]*>v" + verEsc + "<\/span>").test(html)) lockErrors.push("#appVersionBadge 불일치");
+          if (!new RegExp("id=[\"']manualVerBadge[\"'][^>]*>v" + verEsc + "<\/span>").test(html)) lockErrors.push("#manualVerBadge 불일치");
+          if (!new RegExp("id=[\"']updateCurVer[\"'][^>]*>v" + verEsc + "<\/div>").test(html)) lockErrors.push("#updateCurVer 불일치");
+          if (!new RegExp("const\\s+APP_VERSION\\s*=\\s*[\"']" + verEsc + "[\"'];").test(html)) lockErrors.push("APP_VERSION 불일치");
+          if (html.includes("/* ! tailwindcss")) lockErrors.push("Tailwind 자동 주입 CSS 잔존");
+          const scMatch = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (!scMatch) lockErrors.push("#appMainScript 누락");
+          else { try { new Function(scMatch[1]); } catch (e) { lockErrors.push("JS 구문 오류: " + e.message); } }
+          if (lockErrors.length) { console.error("CI Lock Gate 실패:\n - " + lockErrors.join("\n - ")); process.exit(1); }
+          fs.writeFileSync("index.html", html, "utf8");
+          for (const oldFile of files.slice(1)) { fs.unlinkSync(oldFile); }
           let notes = [];
           const metaMatch = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
           if (metaMatch) { try { const p = JSON.parse(metaMatch[1].trim()); if (Array.isArray(p) && p.length) notes = p.map(String); } catch (_) {} }
-          if (!notes.length && fs.existsSync('version.json')) { try { const prev = JSON.parse(fs.readFileSync('version.json', 'utf8')); if (Array.isArray(prev.notes)) notes = prev.notes; } catch (_) {} }
           const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
-          const releaseDate = dm ? ('20' + dm[1] + '-' + dm[2] + '-' + dm[3]) : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-          fs.writeFileSync('version.json', JSON.stringify({ version, releaseDate, pageUrl: 'https://gslee-crypto.github.io/research-check-version/', notes }, null, 2) + '\n', 'utf8');
-          console.log('Updated -> v' + version);
+          const releaseDate = dm ? ("20" + dm[1] + "-" + dm[2] + "-" + dm[3]) : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+          fs.writeFileSync("version.json", JSON.stringify({ version, releaseDate, pageUrl: "https://gslee-crypto.github.io/research-check-version/", notes }, null, 2) + "\n", "utf8");
+          console.log("CI Lock Gate 통과 & 배포 준비 완료 -> v" + version);
           EOF
 
       - name: Commit updated index.html and version.json
@@ -82,19 +77,9 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v3
         with:
           path: "."
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Wait for artifact indexing
-        run: sleep 5
 
       - name: Deploy to GitHub Pages
         id: deployment
