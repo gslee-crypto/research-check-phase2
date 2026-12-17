@@ -41,7 +41,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">연구비 집행내역 점검</h1>
-            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.9</span>
+            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.10</span>
           </div>
           <p class="text-[11px] text-slate-500 truncate">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 대조 · 100% 브라우저 로컬 처리</p>
         </div>
@@ -363,7 +363,7 @@
     </div>
   </div>
 
-    <!-- 모달 2: 수동 매칭 (1:1 · 1:N · N:1 · 기존 매칭 추가 합류) -->
+      <!-- 모달 2: 수동 매칭 (1:1 · 1:N · N:1 · 기존 매칭 추가 합류) -->
   <div id="manualMatchModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop>
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-5xl w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -472,19 +472,57 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-base font-extrabold text-slate-900">상세 사용설명서</h3>
-            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.9</span>
+            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.10</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 비교·점검 실무 가이드</p>
         </div>
         <button type="button" data-close-modal="manualModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
       </div>
       <div class="p-5 space-y-4 max-h-[72vh] overflow-y-auto text-slate-700 leading-relaxed text-xs">
-        <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-2">
-          <div class="text-xs font-extrabold text-blue-900">⚡ 빠른 시작 3단계</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div class="rounded-lg bg-white border border-blue-100 p-2.5"><div class="font-extrabold text-blue-700">① 파일 업로드</div><div class="text-[11px] text-slate-600 mt-0.5">A 내부 원장 + B 외부 집행내역 엑셀 업로드</div></div>
-            <div class="rounded-lg bg-white border border-blue-100 p-2.5"><div class="font-extrabold text-blue-700">② 프리셋·비목 확인</div><div class="text-[11px] text-slate-600 mt-0.5">자동 전환된 프리셋과 미연결·불일치 팝업 확인</div></div>
-            <div class="rounded-lg bg-white border border-blue-100 p-2.5"><div class="font-extrabold text-blue-700">③ 대조·검토·저장</div><div class="text-[11px] text-slate-600 mt-0.5">차액·확인 필요 검토 후 엑셀 보고서(.xlsx) 출력</div></div>
+                <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">1. 파일 업로드 및 다중 파일 자동 합산</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li><b>A. 내부 각계정원장</b>과 <b>B. 외부 연구비 시스템(이지바로·RCMS)</b> 엑셀/CSV 파일을 올립니다. 여러 파일을 순차·동시 업로드해도 모든 세세세목이 누락 없이 자동 합산됩니다.</li>
+            <li>RCMS 2단 병합 헤더(<code>사용금액</code>·<code>복원공급금액</code>)와 <code>합계·소계·월계·누계</code> 행을 자동 인식·제외합니다.</li>
+          </ul>
+        </section>
+        <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">2. 프리셋 및 표준 49종 세세세목 연결</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li>외부 파일 업로드 시 <b>이지바로(사용용도)</b> · <b>RCMS(세부항목)</b> 프리셋이 자동 전환되며, 표준 세세세목 연결 규칙이 기본 내장되어 있습니다.</li>
+            <li>프리셋에 지정된 항목은 이번 기간 외부 집행이 0건이어도 임의로 다른 비목에 병합되지 않습니다. 미연결 세세세목만 팝업에서 추천 항목을 확인 후 연결·제외·저장할 수 있습니다.</li>
+            <li>세부 설정 또는 미연결 팝업에서 <b>체크 해제한 세세세목</b>은 단독 연결된 외부 항목까지 함께 대조 및 비교표에서 제외됩니다.</li>
+          </ul>
+        </section>
+        <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">3. 0~5단계 자동 정밀 대조</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li><b>0단계 · 1단계 · 2단계 · 1-2차:</b> 외부 반납↔내부 대변(0단계) → 당월 내부 상쇄(1단계) → 1:1 정밀 일치(2단계) → 타월 내부 상쇄(1-2차) 순으로 처리합니다.</li>
+            <li><b>3단계 · 4단계 · 5단계:</b> 반납 차감 일치(RCMS 복원공급금액·날짜·인명 검증 포함) → 1:N·N:1 분할·합산 일치 → 비목 불일치 탐지 순으로 자동 분류합니다.</li>
+          </ul>
+        </section>
+        <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">4. 비목별 금액 차이 비교표 활용</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li>표준 세세세목 순서(인건비 → 연구시설·장비비 → 연구재료비 → 연구활동비 → 수당·위탁·국제 → 간접비 → 공동연구비)로 고정 표시되며, 여러 세세세목이 1개 외부 항목에 묶인 경우 최상위 세세세목 위치에 병합 표시됩니다.</li>
+            <li>왼쪽 <b>세세세목·내부 금액</b> 클릭 시 해당 세세세목만, 오른쪽 병합된 <b>외부 항목·외부 집행·차액·상태</b> 클릭 시 해당 통합 그룹 전체가 필터링되며, <b>총합계</b> 행 클릭 시 전체 보기로 돌아갑니다.</li>
+          </ul>
+        </section>
+        <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">5. 확인 필요 · 일치 내역 · 외부 0원·취소·복원 검토</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li><b>빠른 필터 칩:</b> <code>전체 · 미확인 · 확인완료 · 내부만 · 외부만 · 비목불일치 · 대변 · 외부반납</code> 칩으로 원클릭 필터링하며, <code>Ctrl+F</code>로 검색창에 바로 이동합니다.</li>
+            <li><b>수동 조치 및 조회:</b> <b>[비목 승인]</b>, <b>[수동 매칭 / 다른 건 매칭]</b>, <b>[반납/대변 매칭]</b>, <b>[동일금액 조회]</b>, <b>[외부내역 조회]</b>를 지원합니다. 외부 항목에 RCMS 복원금액이 있으면 금액 아래 <b>복원 배지</b>가 함께 표시됩니다.</li>
+            <li><b>외부 0원·취소·복원 탭:</b> 집행 제외 건(<code>취소·0원</code>)과 집행 포함 건(<code>부분복원</code>)을 구분 배지로 한눈에 확인할 수 있습니다.</li>
+          </ul>
+        </section>
+        <section class="space-y-1.5">
+          <h4 class="text-xs font-extrabold text-blue-800">6. 과제 검토 저장 · HTML 저장 · 자동 버전 확인</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li><b>과제 검토 저장/불러오기:</b> 확인 체크와 수동 매칭 상태를 JSON으로 저장해 이어서 점검할 수 있습니다.</li>
+            <li><b>HTML 저장 &amp; 프리셋 이관:</b> 저장 시 업로드했던 파일명·금액·필터·모달 흔적이 모두 초기화되며, 수정된 프리셋이 HTML 내부에 함께 보존되어 다른 PC에서도 자동 적용되거나 <b>[JSON·HTML 불러오기]</b>로 이관할 수 있습니다.</li>
+          </ul>
+        </section></div></div>
           </div>
         </div>
         <section class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
@@ -529,7 +567,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-slate-500">현재 버전</div>
-            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.9</div>
+            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.10</div>
           </div>
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
             <div class="text-blue-600">최신 버전</div>
@@ -601,7 +639,7 @@
   (function () {
     'use strict';
 
-    const APP_VERSION = '261217.9';
+    const APP_VERSION = '261217.10';
     const VERSION_JSON_URL = 'https://gslee-crypto.github.io/research-check-version/version.json';
     const STORAGE_PRESETS_KEY = 'rc_presets_v5';
     const STORAGE_WORK_KEY = 'rc_work_temp_v5';
@@ -1149,6 +1187,7 @@
       else if (!dateB && regDateB) parts.push(`<div>${renderDateCopyBtn(regDateB, '등록')}</div>`);
       return parts.length ? parts.join('') : '-';
     }
+
 
     function isChecked(key) { const r = state.reviews[key]; return !!(r && typeof r === "object" ? r.checked : r); }
     function getMemo(key) { const r = state.reviews[key]; return (r && typeof r === "object" && r.memo != null) ? String(r.memo) : ""; }
@@ -2071,7 +2110,7 @@
       }
     }
 
-        function renderSummaryTable() {
+            function renderSummaryTable() {
       const res = state.result, tbody = $('summaryTbody'), tfoot = $('summaryTfoot');
       if (!res || !tbody || !tfoot) return;
       const uncheckedByCatA = new Map(), uncheckedByExtNorm = new Map();
@@ -2146,6 +2185,7 @@
     }
 
 
+
     function matchesCatFilter(item, tab) {
       if (state.filterCat === 'ALL') return true;
       const res = state.result;
@@ -2186,7 +2226,7 @@
       return false;
     }
 
-        function matchesSearch(item, q) {
+            function matchesSearch(item, q) {
       if (!q) return true;
       if (!item._searchHay) {
         item._searchHay = [item.date, item.dateB, item.regDate, item.regDateB, item.catA, item.catB, item.desc, item.descA, item.descB, item.voucher, item.status, item.stage, String(item.amt || ''), fmtWon(item.amt || 0), item.amtB != null ? `${item.amtB} ${fmtWon(item.amtB)}` : '', item.restoreAmt ? `${item.restoreAmt} ${fmtWon(item.restoreAmt)}` : '', item.restoreAmtB ? `${item.restoreAmtB} ${fmtWon(item.restoreAmtB)}` : ''].join(' ').toLowerCase();
@@ -2376,7 +2416,8 @@
       if (preserveScroll) wrap.scrollTop = prevTop;
     }
 
-        function findMatchForItemKey(side, key) {
+
+            function findMatchForItemKey(side, key) {
       if (!state.result || !key) return null;
       return state.result.matchedList.find((m) => {
         if (side === 'B') return m.keyB === key || (Array.isArray(m.keysB) && m.keysB.includes(key));
@@ -2712,7 +2753,8 @@
     }
 
 
-        function saveSingleHtml() {
+
+            function saveSingleHtml() {
       const cloned = document.documentElement.cloneNode(true);
       cloned.querySelectorAll('style').forEach((st) => {
         const id = st.getAttribute('id') || '', txt = st.textContent || '';
@@ -2748,6 +2790,7 @@
       triggerDownload(new Blob(['<!DOCTYPE html>\n' + cloned.outerHTML], { type: 'text/html;charset=utf-8' }), `연구비_집행내역_점검_v${APP_VERSION}.html`);
       showToast(`연구비_집행내역_점검_v${APP_VERSION}.html 저장 완료`, 'success');
     }
+
 
 
 
@@ -2896,12 +2939,6 @@
         if (e.target.id !== 'chkManualSelectAll' || !state.manualMatchCtx) return;
         const checked = e.target.checked;
         $('manualMatchTbody').querySelectorAll('[data-manual-chk]').forEach((cb) => { if (checked) state.manualMatchCtx.selectedKeys.add(cb.dataset.manualChk); else state.manualMatchCtx.selectedKeys.delete(cb.dataset.manualChk); });
-        renderManualMatchCandidates();
-      });
-      $('manualMatchTbody')?.addEventListener('change', (e) => {
-        const cb = e.target.closest('[data-manual-chk]');
-        if (!cb || !state.manualMatchCtx) return;
-        if (cb.checked) state.manualMatchCtx.selectedKeys.add(cb.dataset.manualChk); else state.manualMatchCtx.selectedKeys.delete(cb.dataset.manualChk);
         renderManualMatchCandidates();
       });
       const mtb = replaceEl('manualMatchTbody');
@@ -3397,11 +3434,7 @@ document.addEventListener('keydown', (e) => {
           if (state.result && !$('resultSection')?.classList.contains('hidden')) { e.preventDefault(); $('detailSearchInput')?.focus(); $('detailSearchInput')?.select(); }
         }
       });
-
-
-
-
-      bindUpgradedEvents();
+bindUpgradedEvents();
       setTimeout(() => checkUpdate(true), 800);
     }
 
