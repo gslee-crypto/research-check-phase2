@@ -85,7 +85,8 @@ jobs:
             "점검 요약", "비목별 비교표", "확인 필요", "일치 내역", "외부 0원·취소·복원",
             "data-review-memo=", "colspan=\"8\"", "⚡ 빠른 시작 3단계", "확인 (닫기)",
             "const summaryGroups =", "const groupMap = new Map()", "id=\"appCustomStyle\"",
-            "id=\"manualMatchCatFilter\"", "id=\"optManualLinkedOnly\"", "id=\"btnApplyManualMulti\""
+            "id=\"manualMatchCatFilter\"", "id=\"optManualLinkedOnly\"", "id=\"btnApplyManualMulti\"",
+            "id=\"btnClearManualSel\"", "filterMatchStage", "data-sort=\"restoreAmt\""
           ];
           requiredLockedTokens.forEach((tk) => {
             if (!html.includes(tk)) lockErrors.push(`잠금 필수 요소 누락: ${tk}`);
