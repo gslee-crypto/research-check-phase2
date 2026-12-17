@@ -45,7 +45,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">연구비 집행내역 점검</h1>
-            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.3</span>
+            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.5</span>
           </div>
           <p class="text-[11px] text-slate-500 truncate">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 대조 · 100% 브라우저 로컬 처리</p>
         </div>
@@ -364,32 +364,50 @@
   </div>
 
   <!-- 모달 2: 수동 매칭 -->
-  <div id="manualMatchModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop="">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full overflow-hidden">
+  <div id="manualMatchModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full overflow-hidden flex flex-col">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <div>
+        <div class="min-w-0">
           <h3 id="manualMatchTitle" class="text-sm font-extrabold text-slate-900">수동 매칭 대상 선택</h3>
-          <p id="manualMatchBaseInfo" class="text-xs text-slate-600 mt-0.5"></p>
+          <p id="manualMatchBaseInfo" class="text-xs text-slate-600 mt-0.5 truncate"></p>
         </div>
         <button type="button" data-close-modal="manualMatchModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
       </div>
-      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-        <span class="text-xs text-slate-500">금액이 같거나 날짜가 가까운 후보가 상단에 정렬됩니다.</span>
-        <input id="manualMatchSearch" type="text" placeholder="후보 검색..." class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs w-60 focus:outline-none focus:ring-2 focus:ring-blue-500" value="">
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="manualMatchCatFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 max-w-[260px] focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="ALL">전체 비목</option></select>
+            <label id="manualLinkedOnlyWrap" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-xs font-bold text-blue-800 cursor-pointer select-none">
+              <input id="optManualLinkedOnly" type="checkbox" class="rounded border-blue-300 text-blue-600">
+              <span id="manualLinkedOnlyText">연결 비목만</span>
+            </label>
+          </div>
+          <input id="manualMatchSearch" type="text" placeholder="후보 검색 (Ctrl+F)..." class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" value="">
+        </div>
+        <div id="manualMatchHint" class="text-[11px] text-slate-500">체크박스로 여러 건(1:N·N:1)을 선택해 일괄 매칭하거나, 우측 [선택]으로 1:1 즉시 매칭할 수 있습니다.</div>
       </div>
-      <div class="max-h-[55vh] overflow-y-auto">
+      <div class="max-h-[50vh] overflow-y-auto">
         <table class="w-full text-xs border-collapse">
-          <thead class="sticky top-0 bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] font-bold">
+          <thead id="manualMatchThead" class="sticky top-0 bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] font-bold">
             <tr>
-              <th class="px-3 py-2 text-left">집행일자</th>
-              <th class="px-3 py-2 text-left">항목/세세세목</th>
+              <th class="px-3 py-2 text-center w-9"><input id="chkManualSelectAll" type="checkbox" class="rounded border-slate-300 text-blue-600 cursor-pointer" title="현재 목록 전체 선택/해제"></th>
+              <th class="px-3 py-2 text-left sortable" data-manual-sort="date">집행일자</th>
+              <th class="px-3 py-2 text-left sortable" data-manual-sort="cat">항목/세세세목</th>
               <th class="px-3 py-2 text-left">적요/품목</th>
-              <th class="px-3 py-2 text-right">금액</th>
-              <th class="px-3 py-2 text-center">선택</th>
+              <th class="px-3 py-2 text-right sortable" data-manual-sort="amt">금액</th>
+              <th class="px-3 py-2 text-center">1:1</th>
             </tr>
           </thead>
           <tbody id="manualMatchTbody" class="divide-y divide-slate-200"></tbody>
         </table>
+      </div>
+      <div id="manualMatchFooter" class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 flex-wrap text-xs">
+        <div id="manualMatchSumInfo" class="flex items-center gap-2 flex-wrap text-slate-600 tabular-nums">여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.</div>
+        <div class="flex items-center gap-2">
+          <button id="btnClearManualSel" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">선택 해제</button>
+          <button type="button" data-close-modal="manualMatchModal" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">닫기</button>
+          <button id="btnApplyManualMulti" type="button" disabled class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition">선택 일괄 매칭</button>
+        </div>
       </div>
     </div>
   </div>
@@ -427,7 +445,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-base font-extrabold text-slate-900">상세 사용설명서</h3>
-            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.3</span>
+            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.5</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 비교·점검 실무 가이드</p>
         </div>
@@ -465,11 +483,11 @@
             <thead class="bg-slate-100 text-slate-700 font-bold"><tr><th class="px-2.5 py-1.5 text-left border-b border-slate-200 w-24">단계</th><th class="px-2.5 py-1.5 text-left border-b border-slate-200">자동 대조 기준</th></tr></thead>
             <tbody class="divide-y divide-slate-200">
               <tr><td class="px-2.5 py-1.5 font-bold text-rose-700">0단계</td><td class="px-2.5 py-1.5">외부 음수 반납 건 ↔ 내부 대변(반납/수입) 일치</td></tr>
-              <tr><td class="px-2.5 py-1.5 font-bold text-slate-700">1단계</td><td class="px-2.5 py-1.5">당월 내부 자체 상쇄 (동일 세세세목·금액의 차변 ↔ 대변)</td></tr>
+              <tr><td class="px-2.5 py-1.5 font-bold text-slate-700">1단계</td><td class="px-2.5 py-1.5">당월 내부 자체 상쇄 (동일 세세세목·금액의 차변 ↔ 대변, 정방향 우선)</td></tr>
               <tr><td class="px-2.5 py-1.5 font-bold text-blue-700">2단계</td><td class="px-2.5 py-1.5">1:1 정밀 일치 (비목·금액·적요/일자 일치, 인명·내장일자 충돌 검증)</td></tr>
               <tr><td class="px-2.5 py-1.5 font-bold text-slate-700">1-2차</td><td class="px-2.5 py-1.5">2단계 이후 남은 타월 취소 차변 ↔ 대변 안전 상쇄</td></tr>
               <tr><td class="px-2.5 py-1.5 font-bold text-purple-700">3단계</td><td class="px-2.5 py-1.5">반납 차감 일치 (차변 - 대변 = 외부, RCMS 복원공급금액 검증·반납 허용일 연동)</td></tr>
-              <tr><td class="px-2.5 py-1.5 font-bold text-emerald-700">4단계</td><td class="px-2.5 py-1.5">1:N 분할 · N:1 합산 일치 (세부 설정에서 ON/OFF 가능)</td></tr>
+              <tr><td class="px-2.5 py-1.5 font-bold text-emerald-700">4단계</td><td class="px-2.5 py-1.5">1:N 분할 · N:1 합산 일치 (인명 충돌 검증 포함 · 세부 설정 ON/OFF 가능)</td></tr>
               <tr><td class="px-2.5 py-1.5 font-bold text-orange-700">5단계</td><td class="px-2.5 py-1.5">비목 불일치 탐지 (금액·일자·적요가 같으나 비목이 다른 건 자동 분류)</td></tr>
             </tbody>
           </table></div>
@@ -478,16 +496,16 @@
           <div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold flex items-center justify-center">4</span><h4 class="text-xs font-extrabold text-slate-900">비목별 비교표 &amp; 상세 검토 기능</h4></div>
           <ul class="list-disc pl-5 space-y-1">
             <li><b>표준 비목 순서 및 통합 필터:</b> 왼쪽 <b>세세세목·내부 금액</b> 클릭 시 개별 세세세목만, 오른쪽 병합된 <b>외부 항목·외부 집행·차액·상태</b> 클릭 시 통합 그룹 전체가 필터링되며, <b>총합계</b> 행 클릭 시 전체 보기로 돌아갑니다.</li>
-            <li><b>빠른 필터·검색·검토 메모:</b> <code>차액 발생 비목만 보기</code>, 빠른 필터 칩, <code>Ctrl+F</code> 검색을 지원하며, 각 확인 필요 행에 <b>검토 메모</b>를 입력하면 자동 저장되고 검색·엑셀 보고서에 함께 반영됩니다.</li>
-            <li><b>수동 조치·조회:</b> <b>[비목 승인]</b>, <b>[수동 매칭 / 다른 건 매칭]</b>, <b>[반납/대변 매칭]</b>, <b>[동일금액 조회]</b>, <b>[외부내역 조회]</b>, 발의번호 클릭 복사, RCMS 복원 배지를 지원합니다.</li>
-            <li><b>외부 0원·취소·복원 탭:</b> 집행 제외 건(<code>취소·0원(제외)</code>)과 집행 포함 건(<code>부분복원(집행포함)</code>)을 구분 배지로 확인합니다.</li>
+            <li><b>빠른 필터·검색·검토 메모:</b> <code>차액 발생 비목만 보기</code>, 확인 필요·일치 내역 빠른 필터 칩, <code>Ctrl+F</code> 검색(팝업 포함)을 지원하며, 각 확인 필요 행에 <b>검토 메모</b>를 입력하면 자동 저장되고 검색·엑셀 보고서에 함께 반영됩니다.</li>
+            <li><b>수동 매칭(1:1 및 1:N·N:1 다중 선택):</b> 상대 비목 필터·<code>연결 비목만</code> 토글·열 정렬·발의번호 복사·선택 해제를 지원하며, 체크박스로 여러 건을 묶어 실시간 합계·차액을 확인한 뒤 한 번에 매칭하거나 일치 내역에서 한 번에 해제할 수 있습니다.</li>
+            <li><b>외부 0원·취소·복원 탭:</b> 집행 제외 건(<code>취소·0원(제외)</code>)과 집행 포함 건(<code>부분복원(집행포함)</code>)을 구분 배지와 복원금액 정렬로 확인합니다.</li>
           </ul>
         </section>
         <section class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-2">
           <div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center">5</span><h4 class="text-xs font-extrabold text-emerald-900">보고서 출력 · 저장 · 데이터 보안 안내</h4></div>
           <ul class="list-disc pl-5 space-y-1">
             <li><b>📊 엑셀 보고서 저장(.xlsx):</b> 점검 요약·비목별 비교표·확인 필요(검토 메모 포함)·일치 내역·외부 0원·취소·복원 <b>5개 시트</b>를 열 너비·천 단위 서식과 함께 저장합니다.</li>
-            <li><b>과제 검토 저장/불러오기:</b> 확인 체크·검토 메모·수동 매칭 상태를 JSON으로 저장해 이어서 점검할 수 있으며, 새 과제 파일 교체·초기화 시 이전 과제 기록은 자동 정리됩니다.</li>
+            <li><b>과제 검토 저장/불러오기:</b> 확인 체크·검토 메모·수동 매칭(1:1 및 다중) 상태를 JSON으로 저장해 이어서 점검할 수 있으며, 새 과제 파일 교체·초기화 시 이전 과제 기록은 자동 정리됩니다.</li>
             <li><b>⬇ HTML 저장 &amp; 보안:</b> 모든 처리는 <b>100% 브라우저 로컬</b>에서 수행되어 외부 서버로 데이터가 전송되지 않습니다. HTML 저장 시 업로드한 파일명·금액·필터 흔적은 자동 초기화되며, 수정된 프리셋만 내부에 보존됩니다.</li>
           </ul>
         </section>
@@ -509,7 +527,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-slate-500">현재 버전</div>
-            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.3</div>
+            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.5</div>
           </div>
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
             <div class="text-blue-600">최신 버전</div>
@@ -574,13 +592,13 @@
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script id="embeddedPresets" type="application/json">{}</script>
-  <script id="releaseNotesMeta" type="application/json">["내부 상쇄 및 분할·합산 대조 정확도 개선 (오매칭 방지)","대용량 파일 대조 속도 개선 및 빈 파일 업로드 시 안내 추가","최신 버전 바로 적용 및 HTML 저장 기능 안정화","엑셀 보고서 저장 기준 안내 및 긴 검토 메모 전체 보기 지원"]</script>
+  <script id="releaseNotesMeta" type="application/json">["수동 매칭 창에 발의번호 복사·열 정렬(일자/비목/금액)·선택 해제 및 숨겨진 선택 건수 안내 추가","일치 내역 탭에 매칭 단계별 빠른 필터 칩(수동 매칭·비목 승인·3~4단계·30일+ 시차 등) 추가","확인 필요 탭의 내부 단독 건에 외부 조회, 미연결 대변 건에 동일금액 조회 버튼 추가","외부 0원·취소·복원 탭 복원공급금액 정렬 및 팝업 검색(Ctrl+F)·닫기(ESC) 단축키 개선"]</script>
 
   <script id="appMainScript">
   (function () {
     'use strict';
 
-    const APP_VERSION = '261217.3';
+    const APP_VERSION = '261217.5';
     const VERSION_JSON_URL = 'https://gslee-crypto.github.io/research-check-version/version.json';
     const STORAGE_PRESETS_KEY = 'rc_presets_v5';
     const STORAGE_WORK_KEY = 'rc_work_temp_v5';
@@ -777,6 +795,7 @@
       activeTab: 'CHECK',
       filterCat: 'ALL',
       filterType: 'ALL',
+      filterMatchStage: 'ALL',
       searchQuery: '',
       diffCatsOnly: false,
       zeroRestoreOnly: false,
@@ -1116,6 +1135,8 @@ let searchDebounceTimer = null;
       const r = state.reviews[key];
       return (r && typeof r === 'object' && r.memo != null) ? String(r.memo) : '';
     }
+
+
 
 
 
@@ -1804,35 +1825,56 @@ let searchDebounceTimer = null;
       const extByKey = new Map(listB.map((x) => [x.key, x]));
       const returnByKey = new Map(returnsB.map((x) => [x.key, x]));
 
+      const summarizeManualDescs = (items, prefix) => {
+        if (!items.length) return '';
+        if (items.length === 1) return prefix + items[0].desc;
+        if (items.length <= 3) return items.map((x) => prefix + x.desc + ' (' + fmtWon(x.amt) + ')').join(' + ');
+        return prefix + items[0].desc + ' 외 ' + (items.length - 1) + '건 (총 ' + items.length + '건)';
+      };
+      const fullManualDescs = (items, prefix) => items.map((x) => prefix + x.desc + ' (' + fmtWon(x.amt) + ')').join('\n');
+
       state.manualPairs.forEach((p, idx) => {
-        if (p.kind === 'RETURN') {
-          const c = creditByKey.get(p.keyA), ret = returnByKey.get(p.keyB);
-          if (c && ret && !c.matched && !ret.matched) {
-            c.matched = true; ret.matched = true;
-            const isCross = c.catNorm !== ret.catNorm;
-            if (isCross) addCrossCount(c.catNorm, ret.catNorm);
-            matchedList.push({
-              key: `M_MANR_${idx}_${c.key}`, stage: '수동 매칭 (반납)', stageCode: 'MANUAL', isInternalOffset: false, isCross,
-              date: c.date, dateB: ret.date, regDateB: ret.regDate, catA: c.catA, catB: ret.catB, groupKey: c.catB || ret.catB,
-              voucher: c.voucher, descA: `[대변] ${c.desc}`, descB: `[외부반납] ${ret.desc}`,
-              amt: -c.amt, amtB: ret.amt, restoreAmtB: ret.restoreAmt || 0, keyA: c.key, keyB: ret.key
-            });
-          }
-          return;
+        const keysA = Array.isArray(p.keysA) ? p.keysA : (p.keyA ? [p.keyA] : []);
+        const keysB = Array.isArray(p.keysB) ? p.keysB : (p.keyB ? [p.keyB] : []);
+        if (!keysA.length || !keysB.length) return;
+        const isRet = p.kind === 'RETURN';
+        const aList = keysA.map((k) => (isRet ? creditByKey.get(k) : debitByKey.get(k))).filter((x) => x && !x.matched);
+        const bList = keysB.map((k) => (isRet ? returnByKey.get(k) : extByKey.get(k))).filter((x) => x && !x.matched);
+        if (aList.length !== keysA.length || bList.length !== keysB.length) return;
+
+        aList.forEach((x) => { x.matched = true; });
+        bList.forEach((x) => { x.matched = true; });
+        const isCross = aList.some((a) => bList.some((b) => a.catNorm !== b.catNorm));
+        if (isCross) {
+          const touched = new Set();
+          aList.forEach((a) => { if (a.catNorm) touched.add(a.catNorm); });
+          bList.forEach((b) => { if (b.catNorm) touched.add(b.catNorm); });
+          touched.forEach((n) => crossCountMap.set(n, (crossCountMap.get(n) || 0) + 1));
         }
-        const a = debitByKey.get(p.keyA), b = extByKey.get(p.keyB);
-        if (a && b && !a.matched && !b.matched) {
-          a.matched = true; b.matched = true;
-          const isCross = a.catNorm !== b.catNorm;
-          if (isCross) addCrossCount(a.catNorm, b.catNorm);
-          matchedList.push({
-            key: `M_MAN_${idx}_${a.key}`, stage: '수동 매칭', stageCode: 'MANUAL', isInternalOffset: false, isCross,
-            date: a.date, dateB: b.date, regDateB: b.regDate, catA: a.catA, catB: b.catB, groupKey: a.catB || b.catB,
-            voucher: a.voucher, descA: a.desc, descB: b.desc,
-            amt: a.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0, keyA: a.key, keyB: b.key
-          });
-        }
+        const uniqCatsA = Array.from(new Set(aList.map((x) => x.catA).filter(Boolean)));
+        const uniqCatsB = Array.from(new Set(bList.map((x) => x.catB).filter(Boolean)));
+        const amtA = isRet ? -aList.reduce((s, x) => s + x.amt, 0) : aList.reduce((s, x) => s + x.amt, 0);
+        const amtB = bList.reduce((s, x) => s + x.amt, 0);
+        const restoreAmtB = bList.reduce((s, x) => s + (x.restoreAmt || 0), 0);
+        const isMulti = aList.length > 1 || bList.length > 1;
+        const stage = isRet
+          ? (isMulti ? '수동 매칭 (반납 ' + aList.length + ':' + bList.length + ')' : '수동 매칭 (반납)')
+          : (isMulti ? '수동 매칭 (' + aList.length + ':' + bList.length + ')' : '수동 매칭');
+        const prefA = isRet ? '[대변] ' : '';
+        const prefB = isRet ? '[외부반납] ' : '';
+        const manualSig = keysA.join(',') + '=>' + keysB.join(',');
+        matchedList.push({
+          key: (isRet ? 'M_MANR_' : 'M_MAN_') + idx + '_' + keysA[0],
+          stage, stageCode: 'MANUAL', isInternalOffset: false, isCross, manualSig,
+          date: aList[0].date, dateB: bList[0].date, regDateB: bList[0].regDate,
+          catA: uniqCatsA.join(', '), catsA: uniqCatsA, catB: uniqCatsB.join(', '), groupKey: aList[0].catB || bList[0].catB,
+          voucher: Array.from(new Set(aList.map((x) => x.voucher).filter(Boolean))).join(', '),
+          descA: summarizeManualDescs(aList, prefA), descB: summarizeManualDescs(bList, prefB),
+          descATitle: fullManualDescs(aList, prefA), descBTitle: fullManualDescs(bList, prefB),
+          amt: amtA, amtB, restoreAmtB, keyA: keysA[0], keyB: keysB[0], keysA, keysB
+        });
       });
+
 
       state.approvedCross.forEach((p, idx) => {
         const a = debitByKey.get(p.keyA), b = extByKey.get(p.keyB);
@@ -1852,7 +1894,7 @@ let searchDebounceTimer = null;
       const creditsByNormAmt = new Map();
       creditsA.forEach((c) => {
         if (c.matched || !c.catNorm) return;
-        const k = `${c.catNorm}:${c.amt}`;
+        const k = c.catNorm + ':' + c.amt;
         if (!creditsByNormAmt.has(k)) creditsByNormAmt.set(k, []);
         creditsByNormAmt.get(k).push(c);
       });
@@ -1860,7 +1902,7 @@ let searchDebounceTimer = null;
         if (ret.matched) return;
         const targetAmt = Math.abs(ret.amt);
         let bestC = null, bestGap = 9999;
-        (creditsByNormAmt.get(`${ret.catNorm}:${targetAmt}`) || []).forEach((c) => {
+        (creditsByNormAmt.get(ret.catNorm + ':' + targetAmt) || []).forEach((c) => {
           if (c.matched || isUndone(c.key, ret.key)) return;
           const gap = getMinDateGap(c, ret);
           if (gap < bestGap) { bestGap = gap; bestC = c; }
@@ -1868,9 +1910,9 @@ let searchDebounceTimer = null;
         if (bestC) {
           bestC.matched = true; ret.matched = true;
           matchedList.push({
-            key: `M_S0_${bestC.key}_${ret.key}`, stage: '0단계 · 반납 일치', stageCode: 'STAGE0', isInternalOffset: false,
+            key: 'M_S0_' + bestC.key + '_' + ret.key, stage: '0단계 · 반납 일치', stageCode: 'STAGE0', isInternalOffset: false,
             date: bestC.date, dateB: ret.date, regDateB: ret.regDate, catA: bestC.catA, catB: ret.catB, groupKey: ret.catB,
-            voucher: bestC.voucher, descA: `[대변] ${bestC.desc}`, descB: `[외부반납] ${ret.desc}`,
+            voucher: bestC.voucher, descA: '[대변] ' + bestC.desc, descB: '[외부반납] ' + ret.desc,
             amt: -bestC.amt, amtB: ret.amt, restoreAmtB: ret.restoreAmt || 0, keyA: bestC.key, keyB: ret.key
           });
         }
@@ -1880,14 +1922,14 @@ let searchDebounceTimer = null;
       const debitsByCatAmt = new Map();
       debitsA.forEach((d) => {
         if (d.matched) return;
-        const k = `${d.catA}:${d.amt}`;
+        const k = d.catA + ':' + d.amt;
         if (!debitsByCatAmt.has(k)) debitsByCatAmt.set(k, []);
         debitsByCatAmt.get(k).push(d);
       });
       creditsA.forEach((c) => {
         if (c.matched) return;
         let bestD = null, bestScore = -1;
-        (debitsByCatAmt.get(`${c.catA}:${c.amt}`) || []).forEach((d) => {
+        (debitsByCatAmt.get(c.catA + ':' + c.amt) || []).forEach((d) => {
           if (d.matched || isUndone(d.key, c.key)) return;
           const gap = diffDays(d.date, c.date);
           if (gap > opts.refundDays) return;
@@ -1900,9 +1942,9 @@ let searchDebounceTimer = null;
         if (bestD) {
           bestD.matched = true; c.matched = true;
           matchedList.push({
-            key: `M_S1_${bestD.key}_${c.key}`, stage: '1단계 · 내부 상쇄', stageCode: 'STAGE1', isInternalOffset: true,
+            key: 'M_S1_' + bestD.key + '_' + c.key, stage: '1단계 · 내부 상쇄', stageCode: 'STAGE1', isInternalOffset: true,
             date: bestD.date, dateB: c.date, regDateB: '', catA: bestD.catA, catB: '(내부 자체 상쇄)', groupKey: bestD.catB || bestD.catA,
-            voucher: bestD.voucher, descA: bestD.desc, descB: `[대변 상쇄] ${c.desc}`,
+            voucher: bestD.voucher, descA: bestD.desc, descB: '[대변 상쇄] ' + c.desc,
             amt: bestD.amt, amtB: 0, restoreAmtB: 0, keyA: bestD.key, keyB: c.key
           });
         }
@@ -1928,7 +1970,7 @@ let searchDebounceTimer = null;
         if (best) {
           a.matched = true; best.matched = true;
           matchedList.push({
-            key: `M_S2_${a.key}_${best.key}`, stage: '2단계 · 1:1 정밀 일치', stageCode: 'STAGE2', isInternalOffset: false,
+            key: 'M_S2_' + a.key + '_' + best.key, stage: '2단계 · 1:1 정밀 일치', stageCode: 'STAGE2', isInternalOffset: false,
             date: a.date, dateB: best.date, regDateB: best.regDate, catA: a.catA, catB: best.catB, groupKey: best.catB,
             voucher: a.voucher, descA: a.desc, descB: best.desc,
             amt: a.amt, amtB: best.amt, restoreAmtB: best.restoreAmt || 0, keyA: a.key, keyB: best.key
@@ -1940,7 +1982,7 @@ let searchDebounceTimer = null;
       creditsA.forEach((c) => {
         if (c.matched) return;
         let bestD = null, bestScore = -1;
-        (debitsByCatAmt.get(`${c.catA}:${c.amt}`) || []).forEach((d) => {
+        (debitsByCatAmt.get(c.catA + ':' + c.amt) || []).forEach((d) => {
           if (d.matched || isUndone(d.key, c.key)) return;
           const gap = diffDays(d.date, c.date);
           const descOk = descPrefixMatch(d.desc, c.desc, opts.prefixLen);
@@ -1953,9 +1995,9 @@ let searchDebounceTimer = null;
         if (bestD) {
           bestD.matched = true; c.matched = true;
           matchedList.push({
-            key: `M_S1B_${bestD.key}_${c.key}`, stage: '1-2차 · 타월 상쇄', stageCode: 'STAGE1', isInternalOffset: true,
+            key: 'M_S1B_' + bestD.key + '_' + c.key, stage: '1-2차 · 타월 상쇄', stageCode: 'STAGE1', isInternalOffset: true,
             date: bestD.date, dateB: c.date, regDateB: '', catA: bestD.catA, catB: '(타월 내부 상쇄)', groupKey: bestD.catB || bestD.catA,
-            voucher: bestD.voucher, descA: bestD.desc, descB: `[타월 대변] ${c.desc}`,
+            voucher: bestD.voucher, descA: bestD.desc, descB: '[타월 대변] ' + c.desc,
             amt: bestD.amt, amtB: 0, restoreAmtB: 0, keyA: bestD.key, keyB: c.key
           });
         }
@@ -1965,7 +2007,7 @@ let searchDebounceTimer = null;
       const creditIndex = new Map();
       creditsA.forEach((c) => {
         if (c.matched || !c.catNorm) return;
-        const k = `${c.catNorm}:${c.amt}`;
+        const k = c.catNorm + ':' + c.amt;
         if (!creditIndex.has(k)) creditIndex.set(k, []);
         creditIndex.get(k).push(c);
       });
@@ -1983,7 +2025,7 @@ let searchDebounceTimer = null;
         (debitsByCatNorm.get(b.catNorm) || []).forEach((d) => {
           if (d.matched || d.amt <= b.amt || isUndone(d.key, b.key)) return;
           const needCredit = d.amt - b.amt;
-          const candsC = creditIndex.get(`${b.catNorm}:${needCredit}`);
+          const candsC = creditIndex.get(b.catNorm + ':' + needCredit);
           if (!candsC) return;
           const isRestoreExact = b.restoreAmt > 0 && b.restoreAmt === needCredit;
           if (!isRestoreExact && hasConflictingNames(d, b)) return;
@@ -2002,12 +2044,12 @@ let searchDebounceTimer = null;
         if (bestPair) {
           bestPair.d.matched = true; bestPair.c.matched = true; b.matched = true;
           matchedList.push({
-            key: `M_S3_${bestPair.d.key}_${b.key}`,
+            key: 'M_S3_' + bestPair.d.key + '_' + b.key,
             stage: bestPair.isRestoreExact ? '3단계 · 복원반납 일치' : '3단계 · 반납 차감 일치',
             stageCode: 'STAGE3', isInternalOffset: false,
             date: bestPair.d.date, dateB: b.date, regDateB: b.regDate, catA: bestPair.d.catA, catB: b.catB, groupKey: b.catB,
             voucher: bestPair.d.voucher,
-            descA: `${bestPair.d.desc} (차변 ${fmtWon(bestPair.d.amt)} - 대변 ${fmtWon(bestPair.c.amt)})`,
+            descA: bestPair.d.desc + ' (차변 ' + fmtWon(bestPair.d.amt) + ' - 대변 ' + fmtWon(bestPair.c.amt) + ')',
             descB: b.desc, amt: b.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0, keyA: bestPair.d.key, keyB: b.key, keyC: bestPair.c.key
           });
         }
@@ -2030,9 +2072,9 @@ let searchDebounceTimer = null;
           if (sub) {
             a.matched = true; sub.forEach((b) => { b.matched = true; });
             matchedList.push({
-              key: `M_S4A_${a.key}`, stage: `4단계 · 분할 일치 (1:${sub.length})`, stageCode: 'STAGE4', isInternalOffset: false,
+              key: 'M_S4A_' + a.key, stage: '4단계 · 분할 일치 (1:' + sub.length + ')', stageCode: 'STAGE4', isInternalOffset: false,
               date: a.date, dateB: sub[0].date, regDateB: sub[0].regDate, catA: a.catA, catsA: [a.catA], catB: sub[0].catB, groupKey: sub[0].catB,
-              voucher: a.voucher, descA: a.desc, descB: sub.map((x) => `${x.desc} (${fmtWon(x.amt)})`).join(' + '),
+              voucher: a.voucher, descA: a.desc, descB: sub.map((x) => x.desc + ' (' + fmtWon(x.amt) + ')').join(' + '),
               amt: a.amt, amtB: a.amt, restoreAmtB: sub.reduce((s, x) => s + (x.restoreAmt || 0), 0),
               keyA: a.key, keyB: sub[0].key, keysA: [a.key], keysB: sub.map((x) => x.key)
             });
@@ -2055,10 +2097,10 @@ let searchDebounceTimer = null;
             b.matched = true; sub.forEach((a) => { a.matched = true; });
             const uniqCatsA = Array.from(new Set(sub.map((x) => x.catA)));
             matchedList.push({
-              key: `M_S4B_${b.key}`, stage: `4단계 · 합산 일치 (${sub.length}:1)`, stageCode: 'STAGE4', isInternalOffset: false,
+              key: 'M_S4B_' + b.key, stage: '4단계 · 합산 일치 (' + sub.length + ':1)', stageCode: 'STAGE4', isInternalOffset: false,
               date: sub[0].date, dateB: b.date, regDateB: b.regDate, catA: uniqCatsA.join(', '), catsA: uniqCatsA, catB: b.catB, groupKey: b.catB,
               voucher: sub.map((x) => x.voucher).filter(Boolean).join(', '),
-              descA: sub.map((x) => `${x.desc} (${fmtWon(x.amt)})`).join(' + '), descB: b.desc,
+              descA: sub.map((x) => x.desc + ' (' + fmtWon(x.amt) + ')').join(' + '), descB: b.desc,
               amt: b.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0,
               keyA: sub[0].key, keyB: b.key, keysA: sub.map((x) => x.key), keysB: [b.key]
             });
@@ -2088,7 +2130,7 @@ let searchDebounceTimer = null;
         if (best) {
           a.matched = true; best.matched = true;
           checkList.push({
-            key: `C_MIS_${a.key}_${best.key}`, type: 'CAT_MISMATCH',
+            key: 'C_MIS_' + a.key + '_' + best.key, type: 'CAT_MISMATCH',
             date: a.date, dateB: best.date, regDateB: best.regDate, catA: a.catA, catB: best.catB, groupKey: a.catB || best.catB,
             voucher: a.voucher, desc: a.desc, descB: best.desc, amt: a.amt, restoreAmt: best.restoreAmt || 0, keyA: a.key, keyB: best.key
           });
@@ -2096,31 +2138,32 @@ let searchDebounceTimer = null;
       });
 
       debitsA.forEach((a) => {
-        if (!a.matched) checkList.push({ key: `C_OA_${a.key}`, type: 'ONLY_A', date: a.date, dateB: '', regDateB: '', catA: a.catA, catB: a.catB, groupKey: a.catB, voucher: a.voucher, desc: a.desc, descB: '', amt: a.amt, restoreAmt: 0, keyA: a.key, keyB: '' });
+        if (!a.matched) checkList.push({ key: 'C_OA_' + a.key, type: 'ONLY_A', date: a.date, dateB: '', regDateB: '', catA: a.catA, catB: a.catB, groupKey: a.catB, voucher: a.voucher, desc: a.desc, descB: '', amt: a.amt, restoreAmt: 0, keyA: a.key, keyB: '' });
       });
       listB.forEach((b) => {
-        if (!b.matched) checkList.push({ key: `C_OB_${b.key}`, type: 'ONLY_B', date: b.date || b.regDate, dateB: b.date, regDateB: b.regDate, catA: '', catB: b.catB, groupKey: b.catB, voucher: '', desc: b.desc, descB: b.desc, amt: b.amt, restoreAmt: b.restoreAmt || 0, keyA: '', keyB: b.key });
+        if (!b.matched) checkList.push({ key: 'C_OB_' + b.key, type: 'ONLY_B', date: b.date || b.regDate, dateB: b.date, regDateB: b.regDate, catA: '', catB: b.catB, groupKey: b.catB, voucher: '', desc: b.desc, descB: b.desc, amt: b.amt, restoreAmt: b.restoreAmt || 0, keyA: '', keyB: b.key });
       });
       creditsA.forEach((c) => {
-        if (!c.matched) checkList.push({ key: `C_CR_${c.key}`, type: 'CREDIT_A', date: c.date, dateB: '', regDateB: '', catA: c.catA, catB: c.catB, groupKey: c.catB, voucher: c.voucher, desc: c.desc, descB: '', amt: c.amt, restoreAmt: 0, keyA: c.key, keyB: '' });
+        if (!c.matched) checkList.push({ key: 'C_CR_' + c.key, type: 'CREDIT_A', date: c.date, dateB: '', regDateB: '', catA: c.catA, catB: c.catB, groupKey: c.catB, voucher: c.voucher, desc: c.desc, descB: '', amt: c.amt, restoreAmt: 0, keyA: c.key, keyB: '' });
       });
       returnsB.forEach((ret) => {
-        if (!ret.matched) checkList.push({ key: `C_RB_${ret.key}`, type: 'RETURN_B', date: ret.date || ret.regDate, dateB: ret.date, regDateB: ret.regDate, catA: '', catB: ret.catB, groupKey: ret.catB, voucher: '', desc: ret.desc, descB: ret.desc, amt: ret.amt, restoreAmt: ret.restoreAmt || 0, keyA: '', keyB: ret.key });
+        if (!ret.matched) checkList.push({ key: 'C_RB_' + ret.key, type: 'RETURN_B', date: ret.date || ret.regDate, dateB: ret.date, regDateB: ret.regDate, catA: '', catB: ret.catB, groupKey: ret.catB, voucher: '', desc: ret.desc, descB: ret.desc, amt: ret.amt, restoreAmt: ret.restoreAmt || 0, keyA: '', keyB: ret.key });
       });
 
       const buildHay = (item) => [
         item.date, item.dateB, item.regDate, item.regDateB, item.catA, item.catB,
-        item.desc, item.descA, item.descB, item.voucher, item.status, item.stage,
+        item.desc, item.descA, item.descB, item.descATitle, item.descBTitle, item.voucher, item.status, item.stage,
         String(item.amt || ''), fmtWon(item.amt || 0),
-        item.amtB != null ? `${item.amtB} ${fmtWon(item.amtB)}` : '',
-        item.restoreAmt ? `${item.restoreAmt} ${fmtWon(item.restoreAmt)}` : '',
-        item.restoreAmtB ? `${item.restoreAmtB} ${fmtWon(item.restoreAmtB)}` : ''
+        item.amtB != null ? (item.amtB + ' ' + fmtWon(item.amtB)) : '',
+        item.restoreAmt ? (item.restoreAmt + ' ' + fmtWon(item.restoreAmt)) : '',
+        item.restoreAmtB ? (item.restoreAmtB + ' ' + fmtWon(item.restoreAmtB)) : ''
       ].join(' ').toLowerCase();
 
       checkList.forEach((x) => { x._searchHay = buildHay(x); });
       matchedList.forEach((x) => { x._searchHay = buildHay(x); });
       zeroListB.forEach((x) => { x._searchHay = buildHay(x); });
       debitsA.forEach((x) => { x._searchHay = buildHay(x); });
+
 
 
 
@@ -2373,6 +2416,12 @@ let searchDebounceTimer = null;
     }
 
 
+    function isMatchGap30(m) {
+      if (!m || m.isInternalOffset) return false;
+      const gap = getMinDateGap({ date: m.date }, { date: m.dateB, regDate: m.regDateB });
+      return gap !== 9999 && gap >= 30;
+    }
+
     function getFilteredList(tab) {
       const res = state.result;
       if (!res) return [];
@@ -2387,7 +2436,14 @@ let searchDebounceTimer = null;
           return true;
         });
       }
-      if (tab === 'MATCH') return res.matchedList.filter((item) => matchesCatFilter(item, 'MATCH') && matchesSearch(item, q));
+      if (tab === 'MATCH') {
+        return res.matchedList.filter((item) => {
+          if (!matchesCatFilter(item, 'MATCH') || !matchesSearch(item, q)) return false;
+          if (state.filterMatchStage === 'ALL') return true;
+          if (state.filterMatchStage === 'GAP30') return isMatchGap30(item);
+          return item.stageCode === state.filterMatchStage;
+        });
+      }
       return res.zeroListB.filter((item) => matchesCatFilter(item, 'ZERO') && (!state.zeroRestoreOnly || item.restoreAmt > 0) && matchesSearch(item, q));
     }
 
@@ -2396,6 +2452,7 @@ let searchDebounceTimer = null;
       const dir = state.sortDir === 'asc' ? 1 : -1;
       return [...list].sort((a, b) => {
         if (state.sortCol === 'amt') return ((a.amt || 0) - (b.amt || 0)) * dir;
+        if (state.sortCol === 'restoreAmt') return ((a.restoreAmt || 0) - (b.restoreAmt || 0)) * dir;
         if (state.sortCol === 'date') {
           const da = a.date || a.regDate || '', db = b.date || b.regDate || '';
           if (!da && !db) return 0;
@@ -2409,11 +2466,40 @@ let searchDebounceTimer = null;
 
     function renderTypeChipsBar() {
       const bar = $('typeChipsBar'), res = state.result;
-      if (!bar || !res || state.activeTab !== 'CHECK') {
+      if (!bar || !res || (state.activeTab !== 'CHECK' && state.activeTab !== 'MATCH')) {
         if (bar) bar.classList.add('hidden');
         return;
       }
       const q = state.searchQuery.trim().toLowerCase();
+      if (state.activeTab === 'MATCH') {
+        const baseList = res.matchedList.filter((item) => matchesCatFilter(item, 'MATCH') && matchesSearch(item, q));
+        if (!baseList.length) { bar.classList.add('hidden'); return; }
+        const counts = { ALL: baseList.length, MANUAL: 0, APPROVED: 0, STAGE1: 0, STAGE2: 0, STAGE3: 0, STAGE4: 0, STAGE0: 0, GAP30: 0 };
+        baseList.forEach((x) => {
+          if (counts[x.stageCode] != null) counts[x.stageCode]++;
+          if (isMatchGap30(x)) counts.GAP30++;
+        });
+        const mDefs = [
+          { code: 'ALL', label: '전체', activeCls: 'bg-slate-800 text-white border-slate-800', idleCls: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { code: 'MANUAL', label: '수동 매칭', activeCls: 'bg-blue-600 text-white border-blue-600', idleCls: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' },
+          { code: 'APPROVED', label: '비목 승인', activeCls: 'bg-indigo-600 text-white border-indigo-600', idleCls: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+          { code: 'STAGE3', label: '3단계(반납차감)', activeCls: 'bg-purple-600 text-white border-purple-600', idleCls: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
+          { code: 'STAGE4', label: '4단계(분할·합산)', activeCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+          { code: 'STAGE1', label: '내부 상쇄', activeCls: 'bg-slate-600 text-white border-slate-600', idleCls: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200' },
+          { code: 'STAGE2', label: '2단계(1:1)', activeCls: 'bg-teal-600 text-white border-teal-600', idleCls: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' },
+          { code: 'STAGE0', label: '0단계(반납)', activeCls: 'bg-rose-600 text-white border-rose-600', idleCls: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' },
+          { code: 'GAP30', label: '30일+ 시차', activeCls: 'bg-amber-600 text-white border-amber-600', idleCls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }
+        ];
+        const chips = mDefs
+          .filter((d) => d.code === 'ALL' || counts[d.code] > 0 || state.filterMatchStage === d.code)
+          .map((d) => {
+            const active = state.filterMatchStage === d.code;
+            return '<button type="button" data-type-chip="' + d.code + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-bold transition cursor-pointer ' + (active ? d.activeCls : d.idleCls) + '"><span>' + d.label + '</span><span class="tabular-nums">' + counts[d.code] + '</span></button>';
+          });
+        bar.innerHTML = '<span class="text-slate-500 font-semibold mr-1">단계 필터:</span>' + chips.join('');
+        bar.classList.remove('hidden');
+        return;
+      }
       const baseList = res.checkList.filter((item) => matchesCatFilter(item, 'CHECK') && matchesSearch(item, q));
       if (!baseList.length) { bar.classList.add('hidden'); return; }
 
@@ -2437,11 +2523,12 @@ let searchDebounceTimer = null;
         .filter((d) => d.code === 'ALL' || counts[d.code] > 0 || state.filterType === d.code)
         .map((d) => {
           const active = state.filterType === d.code;
-          return `<button type="button" data-type-chip="${d.code}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-bold transition cursor-pointer ${active ? d.activeCls : d.idleCls}"><span>${d.label}</span><span class="tabular-nums">${counts[d.code]}</span></button>`;
+          return '<button type="button" data-type-chip="' + d.code + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border font-bold transition cursor-pointer ' + (active ? d.activeCls : d.idleCls) + '"><span>' + d.label + '</span><span class="tabular-nums">' + counts[d.code] + '</span></button>';
         });
-      bar.innerHTML = `<span class="text-slate-500 font-semibold mr-1">빠른 필터:</span>${chips.join('')}`;
+      bar.innerHTML = '<span class="text-slate-500 font-semibold mr-1">빠른 필터:</span>' + chips.join('');
       bar.classList.remove('hidden');
     }
+
 
     function renderDetailTable(preserveScroll = false) {
       const res = state.result, wrap = $('detailTableWrap'), thead = $('detailThead'), tbody = $('detailTbody');
@@ -2516,7 +2603,6 @@ let searchDebounceTimer = null;
           };
           tbody.innerHTML = rows.map((item) => {
             const chk = isChecked(item.key);
-            const memoVal = getMemo(item.key);
             const tm = typeMeta[item.type] || { label: item.type, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
             const voucherHtml = item.voucher ? `<button type="button" data-copy-voucher="${escapeHtml(item.voucher)}" class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-mono" title="클릭하여 발의번호 복사">${escapeHtml(item.voucher)}</button>` : '';
             const dateSubHtml = ((item.type === 'ONLY_B' || item.type === 'RETURN_B') && item.regDateB && item.regDateB !== item.date)
@@ -2532,19 +2618,22 @@ let searchDebounceTimer = null;
 
             const btns = [];
             if (item.type === 'CAT_MISMATCH') {
-              btns.push(`<button type="button" data-action="approve-cross" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold">비목 승인</button>`);
-              btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">다른 건 매칭</button>`);
+              btns.push('<button type="button" data-action="approve-cross" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold">비목 승인</button>');
+              btns.push('<button type="button" data-action="manual-match" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">다른 건 매칭</button>');
             } else if (item.type === 'ONLY_A' || item.type === 'ONLY_B') {
-              btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">수동 매칭</button>`);
+              btns.push('<button type="button" data-action="manual-match" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">수동 매칭</button>');
               const rawSameCnt = res.sameAmtCountMap.get(Math.abs(item.amt)) || 0;
               const sameCnt = item.type === 'ONLY_A' ? Math.max(0, rawSameCnt - 1) : rawSameCnt;
-              if (sameCnt > 0) btns.push(`<button type="button" data-action="lookup-same" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">동일금액 ${sameCnt}건</button>`);
+              if (sameCnt > 0) btns.push('<button type="button" data-action="lookup-same" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">동일금액 ' + sameCnt + '건</button>');
+              if (item.type === 'ONLY_A') btns.push('<button type="button" data-action="lookup-ext" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">외부 조회</button>');
             } else if (item.type === 'CREDIT_A') {
-              btns.push(`<button type="button" data-action="lookup-ext" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">외부내역 조회</button>`);
-              if (res.checkList.some((x) => x.type === 'RETURN_B')) btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">반납 매칭</button>`);
+              btns.push('<button type="button" data-action="lookup-ext" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">외부내역 조회</button>');
+              const sameCntCr = res.sameAmtCountMap.get(Math.abs(item.amt)) || 0;
+              if (sameCntCr > 0) btns.push('<button type="button" data-action="lookup-same" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">동일금액 ' + sameCntCr + '건</button>');
+              if (res.checkList.some((x) => x.type === 'RETURN_B')) btns.push('<button type="button" data-action="manual-match" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">반납 매칭</button>');
             } else if (item.type === 'RETURN_B') {
-              btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">대변 매칭</button>`);
-              btns.push(`<button type="button" data-action="lookup-same" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">내부 조회</button>`);
+              btns.push('<button type="button" data-action="manual-match" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">대변 매칭</button>');
+              btns.push('<button type="button" data-action="lookup-same" data-key="' + escapeHtml(item.key) + '" class="px-2 py-1 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">내부 조회</button>');
             }
             const restoreBadgeHtml = item.restoreAmt > 0 ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">복원 ${fmtWon(item.restoreAmt)}</span></div>` : '';
 
@@ -2585,7 +2674,7 @@ let searchDebounceTimer = null;
               <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-semibold">${escapeHtml(m.stage)}</span></td>
               <td class="px-3 py-2 whitespace-nowrap tabular-nums text-slate-700"><div>${escapeHtml(m.date || '-')}${gapBadge}</div><div class="text-[11px] text-slate-400">${escapeHtml(m.dateB || m.regDateB || '-')}</div></td>
               <td class="px-3 py-2 whitespace-nowrap"><div class="font-bold text-slate-800">${escapeHtml(m.catA || '-')}</div><div class="text-[11px] text-slate-400">외부: ${escapeHtml(m.catB || '-')}</div></td>
-              <td class="px-3 py-2"><div>${escapeHtml(m.descA)}${voucherHtml}</div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(m.descB)}</div></td>
+              <td class="px-3 py-2"><div title="${escapeHtml(m.descATitle || m.descA)}">${escapeHtml(m.descA)}${voucherHtml}</div><div title="${escapeHtml(m.descBTitle || m.descB)}" class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(m.descB)}</div></td>
               <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold text-slate-900"><div>${fmtWon(m.amt)}</div>${amtDiffHtml}${restoreBadge}</td>
               <td class="px-3 py-2 text-center whitespace-nowrap"><button type="button" data-action="undo-match" data-key="${escapeHtml(m.key)}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-[11px] font-semibold text-slate-600">해제</button></td>
             </tr>
@@ -2599,7 +2688,7 @@ let searchDebounceTimer = null;
             <th class="px-3 py-2.5 text-left sortable" data-sort="catB">외부 항목${sortArrow('catB')}</th>
             <th class="px-3 py-2.5 text-left">적요 / 품목</th>
             <th class="px-3 py-2.5 text-right sortable" data-sort="amt">집행금액${sortArrow('amt')}</th>
-            <th class="px-3 py-2.5 text-right">복원공급금액</th>
+            <th class="px-3 py-2.5 text-right sortable" data-sort="restoreAmt">복원공급금액${sortArrow('restoreAmt')}</th>
             <th class="px-3 py-2.5 text-center">집행 반영 / 상태</th>
           </tr>
         `;
@@ -2626,49 +2715,236 @@ let searchDebounceTimer = null;
     }
 
     /* ================= 수동 매칭 및 통합 조회 모달 ================= */
+    function getManualMatchEnv(base) {
+      const isReturnMode = base.type === 'CREDIT_A' || base.type === 'RETURN_B';
+      const wantB = base.type === 'ONLY_A' || base.type === 'CAT_MISMATCH' || base.type === 'CREDIT_A';
+      const baseNorm = wantB
+        ? normCat((base.type === 'CAT_MISMATCH' ? state.activeCatMap[base.catA] : (base.catB || state.activeCatMap[base.catA])) || '')
+        : normCat(base.catB || '');
+      const isLinkedCand = (c) => {
+        if (!baseNorm) return false;
+        const cNorm = wantB
+          ? normCat(c.catB || '')
+          : normCat((c.type === 'CAT_MISMATCH' ? state.activeCatMap[c.catA] : (c.catB || state.activeCatMap[c.catA])) || '');
+        return Boolean(cNorm && cNorm === baseNorm);
+      };
+      const getCandCat = (c) => (wantB ? (c.catB || c.catA) : (c.catA || c.catB)) || '(미지정)';
+      const allCands = (state.result?.checkList || []).filter((x) => {
+        if (x.key === base.key) return false;
+        if (isReturnMode) return base.type === 'CREDIT_A' ? x.type === 'RETURN_B' : x.type === 'CREDIT_A';
+        return wantB ? (x.type === 'ONLY_B' || x.type === 'CAT_MISMATCH') : (x.type === 'ONLY_A' || x.type === 'CAT_MISMATCH');
+      });
+      return { isReturnMode, wantB, baseNorm, isLinkedCand, getCandCat, allCands };
+    }
+
     function openManualMatchModal(item) {
-      state.manualMatchCtx = { item };
+      state.manualMatchCtx = { item, catFilter: 'ALL', linkedOnly: false, sortCol: '', sortDir: 'asc', selectedKeys: new Set(), visibleKeys: [] };
       $('manualMatchTitle').textContent = item.type === 'CAT_MISMATCH' ? '다른 건 수동 매칭 선택' : '수동 매칭 대상 선택';
-      $('manualMatchBaseInfo').textContent = `기준: [${item.catA || item.catB}] ${item.date || '-'} · ${item.desc} · ${fmtWon(item.amt)}`;
-      $('manualMatchSearch').value = '';
+      $('manualMatchBaseInfo').textContent = '기준: [' + (item.catA || item.catB) + '] ' + (item.date || '-') + ' · ' + item.desc + ' · ' + fmtWon(item.amt);
+      if ($('manualMatchSearch')) $('manualMatchSearch').value = '';
+      if ($('optManualLinkedOnly')) $('optManualLinkedOnly').checked = false;
+      if ($('chkManualSelectAll')) $('chkManualSelectAll').checked = false;
+
+      const env = getManualMatchEnv(item);
+      const catMap = new Map();
+      let linkedCount = 0;
+      env.allCands.forEach((c) => {
+        const lbl = env.getCandCat(c);
+        const linked = env.isLinkedCand(c);
+        if (linked) linkedCount++;
+        if (!catMap.has(lbl)) catMap.set(lbl, { label: lbl, count: 0, linked: false });
+        const entry = catMap.get(lbl);
+        entry.count++;
+        if (linked) entry.linked = true;
+      });
+      const sortedCats = Array.from(catMap.values()).sort((a, b) => {
+        if (a.linked !== b.linked) return a.linked ? -1 : 1;
+        return env.wantB ? a.label.localeCompare(b.label, 'ko') : compareCatA(a.label, b.label);
+      });
+      const selEl = $('manualMatchCatFilter');
+      if (selEl) {
+        const opts = ['<option value="ALL">전체 ' + (env.wantB ? '외부 항목' : '세세세목') + ' (' + env.allCands.length + '건)</option>']
+          .concat(sortedCats.map((e) => '<option value="' + escapeHtml(e.label) + '">' + (e.linked ? '★연결 · ' : '') + escapeHtml(e.label) + ' (' + e.count + '건)</option>'));
+        selEl.innerHTML = opts.join('');
+        selEl.value = 'ALL';
+      }
+      const chkLinked = $('optManualLinkedOnly');
+      const wrapLinked = $('manualLinkedOnlyWrap');
+      const txtLinked = $('manualLinkedOnlyText');
+      if (chkLinked) chkLinked.disabled = linkedCount === 0;
+      if (txtLinked) txtLinked.textContent = linkedCount > 0 ? ('연결 비목만 (' + linkedCount + '건)') : '연결 비목만 (0건)';
+      if (wrapLinked) wrapLinked.classList.toggle('opacity-50', linkedCount === 0);
+
+      const baseAbs = Math.abs(item.amt);
+      const hasLargerCand = env.allCands.some((c) => Math.abs(c.amt) > baseAbs * 1.5);
+      const hintEl = $('manualMatchHint');
+      if (hintEl) {
+        hintEl.textContent = hasLargerCand
+          ? '💡 여러 건을 1건에 묶으려면 합계 금액이 큰 쪽 행에서 [수동 매칭]을 눌러 여러 건을 체크하세요.'
+          : '체크박스로 여러 건(1:N·N:1)을 선택해 일괄 매칭하거나, 우측 [선택]으로 1:1 즉시 매칭할 수 있습니다.';
+      }
+
       renderManualMatchCandidates();
       $('manualMatchModal').classList.remove('hidden');
+    }
+
+    function updateManualMatchFooter() {
+      const ctx = state.manualMatchCtx;
+      if (!ctx || !state.result) return;
+      const env = getManualMatchEnv(ctx.item);
+      const baseAbs = Math.abs(ctx.item.amt);
+      const selItems = env.allCands.filter((c) => ctx.selectedKeys.has(c.key));
+      const selCount = selItems.length;
+      const selSum = selItems.reduce((s, x) => s + Math.abs(x.amt), 0);
+      const diff = baseAbs - selSum;
+      const visSet = new Set(ctx.visibleKeys || []);
+      const hiddenCount = selItems.filter((x) => !visSet.has(x.key)).length;
+      const infoEl = $('manualMatchSumInfo');
+      const btnEl = $('btnApplyManualMulti');
+      const clearBtn = $('btnClearManualSel');
+      if (infoEl) {
+        if (!selCount) {
+          infoEl.innerHTML = '<span>기준 금액: <b class="text-slate-900">' + fmtWon(baseAbs) + '</b></span><span class="text-slate-300">|</span><span class="text-slate-500">여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.</span>';
+        } else {
+          const matchBadge = diff === 0
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">✔ 금액 일치</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">차액 ' + fmtWon(diff) + '</span>';
+          const hiddenTag = hiddenCount > 0
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">다른 필터 ' + hiddenCount + '건 포함</span>'
+            : '';
+          infoEl.innerHTML = '<span>기준 <b class="text-slate-900">' + fmtWon(baseAbs) + '</b></span>'
+            + '<span class="text-slate-300">|</span>'
+            + '<span>선택 <b class="text-blue-700">' + selCount + '건</b> 합계 <b class="text-blue-800">' + fmtWon(selSum) + '</b></span>'
+            + matchBadge + hiddenTag;
+        }
+      }
+      if (btnEl) {
+        btnEl.disabled = selCount === 0;
+        btnEl.textContent = selCount > 0 ? ('선택한 ' + selCount + '건 일괄 매칭') : '선택 일괄 매칭';
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', selCount === 0);
+      const chkAll = $('chkManualSelectAll');
+      if (chkAll) {
+        const vis = ctx.visibleKeys || [];
+        chkAll.checked = vis.length > 0 && vis.every((k) => ctx.selectedKeys.has(k));
+      }
     }
 
     function renderManualMatchCandidates() {
       const ctx = state.manualMatchCtx;
       if (!ctx || !state.result) return;
-      const q = $('manualMatchSearch').value.trim().toLowerCase();
+      const q = ($('manualMatchSearch')?.value || '').trim().toLowerCase();
       const base = ctx.item;
-      const isReturnMode = base.type === 'CREDIT_A' || base.type === 'RETURN_B';
-      const wantB = base.type === 'ONLY_A' || base.type === 'CAT_MISMATCH' || base.type === 'CREDIT_A';
+      const env = getManualMatchEnv(base);
 
-      const cands = state.result.checkList.filter((x) => {
-        if (x.key === base.key) return false;
-        if (isReturnMode) return base.type === 'CREDIT_A' ? x.type === 'RETURN_B' : x.type === 'CREDIT_A';
-        return wantB ? (x.type === 'ONLY_B' || x.type === 'CAT_MISMATCH') : (x.type === 'ONLY_A' || x.type === 'CAT_MISMATCH');
-      }).filter((x) => !q || matchesSearch(x, q));
-
-      const baseAbs = Math.abs(base.amt);
-      cands.sort((a, b) => {
-        const da = Math.abs(Math.abs(a.amt) - baseAbs), db = Math.abs(Math.abs(b.amt) - baseAbs);
-        return da !== db ? da - db : diffDays(a.date, base.date) - diffDays(b.date, base.date);
+      const cands = env.allCands.filter((x) => {
+        if (ctx.linkedOnly && !env.isLinkedCand(x)) return false;
+        if (ctx.catFilter && ctx.catFilter !== 'ALL' && env.getCandCat(x) !== ctx.catFilter) return false;
+        if (q && !matchesSearch(x, q)) return false;
+        return true;
       });
 
+      const baseAbs = Math.abs(base.amt);
+      if (ctx.sortCol) {
+        const dir = ctx.sortDir === 'asc' ? 1 : -1;
+        cands.sort((a, b) => {
+          if (ctx.sortCol === 'amt') return (Math.abs(a.amt) - Math.abs(b.amt)) * dir;
+          if (ctx.sortCol === 'date') {
+            const dA = env.wantB ? (a.dateB || a.regDateB || a.date || '') : (a.date || '');
+            const dB = env.wantB ? (b.dateB || b.regDateB || b.date || '') : (b.date || '');
+            if (!dA && !dB) return 0;
+            if (!dA) return 1;
+            if (!dB) return -1;
+            return dA.localeCompare(dB) * dir;
+          }
+          return env.getCandCat(a).localeCompare(env.getCandCat(b), 'ko') * dir;
+        });
+      } else {
+        cands.sort((a, b) => {
+          const exA = Math.abs(a.amt) === baseAbs ? 0 : 1;
+          const exB = Math.abs(b.amt) === baseAbs ? 0 : 1;
+          if (exA !== exB) return exA - exB;
+          const lnA = env.isLinkedCand(a) ? 0 : 1;
+          const lnB = env.isLinkedCand(b) ? 0 : 1;
+          if (lnA !== lnB) return lnA - lnB;
+          const da = Math.abs(Math.abs(a.amt) - baseAbs), db = Math.abs(Math.abs(b.amt) - baseAbs);
+          if (da !== db) return da - db;
+          const dA = env.wantB ? (a.dateB || a.regDateB || a.date || '') : (a.date || '');
+          const dB = env.wantB ? (b.dateB || b.regDateB || b.date || '') : (b.date || '');
+          return diffDays(dA, base.date) - diffDays(dB, base.date);
+        });
+      }
+
+      const mArrow = (col) => ctx.sortCol === col ? (ctx.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      const mThead = $('manualMatchThead');
+      if (mThead) {
+        mThead.querySelectorAll('[data-manual-sort]').forEach((th) => {
+          const col = th.dataset.manualSort;
+          const lbl = col === 'date' ? '집행일자' : (col === 'cat' ? '항목/세세세목' : '금액');
+          th.textContent = lbl + mArrow(col);
+        });
+      }
+
+      ctx.visibleKeys = cands.map((c) => c.key);
       const tbody = $('manualMatchTbody');
       tbody.innerHTML = cands.length ? cands.map((c) => {
-        const candDate = wantB ? (c.dateB || c.regDateB || c.date || '-') : (c.date || '-');
-        return `
-        <tr class="hover:bg-blue-50/40">
-          <td class="px-3 py-2 whitespace-nowrap tabular-nums">${escapeHtml(candDate)}</td>
-          <td class="px-3 py-2 whitespace-nowrap font-semibold">${escapeHtml(wantB ? (c.catB || c.catA) : (c.catA || c.catB))}</td>
-          <td class="px-3 py-2">${escapeHtml(wantB ? (c.descB || c.desc) : c.desc)}</td>
-          <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ${Math.abs(c.amt) === baseAbs ? 'text-emerald-700' : 'text-slate-700'}">${fmtWon(c.amt)}</td>
-          <td class="px-3 py-2 text-center"><button type="button" data-pick-manual="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">선택</button></td>
-        </tr>
-      `;
-      }).join('') : '<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">연결 가능한 상대 후보가 없습니다.</td></tr>';
+        const candDate = env.wantB ? (c.dateB || c.regDateB || c.date || '-') : (c.date || '-');
+        const linked = env.isLinkedCand(c);
+        const checked = ctx.selectedKeys.has(c.key);
+        const linkBadge = linked ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">연결</span>' : '';
+        const vHtml = (!env.wantB && c.voucher) ? '<button type="button" data-copy-voucher="' + escapeHtml(c.voucher) + '" class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-mono" title="클릭하여 발의번호 복사">' + escapeHtml(c.voucher) + '</button>' : '';
+        return '<tr class="' + (checked ? 'bg-blue-50/70' : 'hover:bg-blue-50/40') + '">'
+          + '<td class="px-3 py-2 text-center"><input type="checkbox" data-manual-chk="' + escapeHtml(c.key) + '" ' + (checked ? 'checked' : '') + ' class="rounded border-slate-300 text-blue-600 cursor-pointer" /></td>'
+          + '<td class="px-3 py-2 whitespace-nowrap tabular-nums">' + escapeHtml(candDate) + '</td>'
+          + '<td class="px-3 py-2 whitespace-nowrap font-semibold">' + escapeHtml(env.getCandCat(c)) + linkBadge + '</td>'
+          + '<td class="px-3 py-2">' + escapeHtml(env.wantB ? (c.descB || c.desc) : c.desc) + vHtml + '</td>'
+          + '<td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ' + (Math.abs(c.amt) === baseAbs ? 'text-emerald-700' : 'text-slate-700') + '">' + fmtWon(c.amt) + '</td>'
+          + '<td class="px-3 py-2 text-center"><button type="button" data-pick-manual="' + escapeHtml(c.key) + '" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">선택</button></td>'
+          + '</tr>';
+      }).join('') : '<tr><td colspan="6" class="px-3 py-8 text-center text-slate-400">조건에 맞는 상대 후보가 없습니다.</td></tr>';
+      updateManualMatchFooter();
     }
+
+    function commitManualMatch(pickedItems) {
+      const ctx = state.manualMatchCtx;
+      if (!ctx || !Array.isArray(pickedItems) || !pickedItems.length) return;
+      const base = ctx.item;
+      const isReturnMode = base.type === 'CREDIT_A' || base.type === 'RETURN_B';
+      let keysA = [], keysB = [];
+      if (isReturnMode) {
+        if (base.type === 'CREDIT_A') { keysA = [base.keyA]; keysB = pickedItems.map((x) => x.keyB).filter(Boolean); }
+        else { keysA = pickedItems.map((x) => x.keyA).filter(Boolean); keysB = [base.keyB]; }
+      } else if (base.type === 'ONLY_B') {
+        keysA = pickedItems.map((x) => x.keyA).filter(Boolean);
+        keysB = [base.keyB];
+      } else {
+        keysA = [base.keyA];
+        keysB = pickedItems.map((x) => x.keyB).filter(Boolean);
+      }
+      if (!keysA.length || !keysB.length) return;
+
+      const doCommit = () => {
+        if (keysA.length === 1 && keysB.length === 1) {
+          state.manualPairs.push(isReturnMode ? { keyA: keysA[0], keyB: keysB[0], kind: 'RETURN' } : { keyA: keysA[0], keyB: keysB[0] });
+        } else {
+          state.manualPairs.push(isReturnMode ? { keysA, keysB, kind: 'RETURN' } : { keysA, keysB });
+        }
+        saveWorkTemp(); $('manualMatchModal').classList.add('hidden'); runComparison();
+        const msg = (keysA.length === 1 && keysB.length === 1) ? '수동 매칭이 연결되었습니다.' : ('수동 매칭 (' + keysA.length + ':' + keysB.length + ')이 연결되었습니다.');
+        showToast(msg, 'success');
+      };
+
+      const baseAbs = Math.abs(base.amt);
+      const selSum = pickedItems.reduce((s, x) => s + Math.abs(x.amt), 0);
+      const diff = baseAbs - selSum;
+      if (diff !== 0) {
+        openConfirm('금액 차액 확인', '기준 금액(' + fmtWon(baseAbs) + ')과 선택한 ' + pickedItems.length + '건 합계(' + fmtWon(selSum) + ') 사이에 차액 ' + fmtWon(diff) + '이 있습니다.\n그래도 수동 매칭으로 연결할까요?', '차액 감안하고 연결', doCommit);
+      } else {
+        doCommit();
+      }
+    }
+
+
 
     function openLookupModal(item, mode) {
       state.lookupCtx = { item, mode, days30: true };
@@ -2879,8 +3155,8 @@ let searchDebounceTimer = null;
       const emb = cloned.querySelector('#embeddedPresets');
       if (emb) emb.textContent = hasCustomPresetData() ? JSON.stringify(state.presets).replace(/</g, '\\u003c') : '{}';
 
-      const setTxt = (id, v) => { const el = cloned.querySelector(`#${id}`); if (el) el.textContent = v; };
-      const setHtml = (id, v) => { const el = cloned.querySelector(`#${id}`); if (el) el.innerHTML = v; };
+      const setTxt = (id, v) => { const el = cloned.querySelector('#' + id); if (el) el.textContent = v; };
+      const setHtml = (id, v) => { const el = cloned.querySelector('#' + id); if (el) el.innerHTML = v; };
       setTxt('fileCountA', '0개'); setTxt('fileCountB', '0개');
       setTxt('headerInfoA', ''); setTxt('headerInfoB', '');
       setHtml('fileListA', ''); setHtml('fileListB', '');
@@ -2896,6 +3172,9 @@ let searchDebounceTimer = null;
       setHtml('catMapList', ''); setHtml('typeChipsBar', ''); setHtml('toastBox', '');
       setTxt('catMapSummary', '');
       setTxt('manualMatchBaseInfo', ''); setHtml('manualMatchTbody', '');
+      setHtml('manualMatchCatFilter', '<option value="ALL">전체 비목</option>');
+      setTxt('manualMatchHint', '체크박스로 여러 건(1:N·N:1)을 선택해 일괄 매칭하거나, 우측 [선택]으로 1:1 즉시 매칭할 수 있습니다.');
+      setTxt('manualMatchSumInfo', '여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.');
       setTxt('lookupModalSub', ''); setHtml('lookupThead', ''); setHtml('lookupTbody', '');
       setHtml('unmappedList', '');
       setTxt('activeFilterText', ''); setTxt('activePeriodText', '');
@@ -2907,7 +3186,7 @@ let searchDebounceTimer = null;
        'colB_date', 'colB_regDate', 'colB_cat', 'colB_desc', 'colB_amt', 'colB_status', 'colB_restore']
         .forEach((id) => setHtml(id, ''));
 
-      const setCls = (id, c) => { const el = cloned.querySelector(`#${id}`); if (el) el.className = c; };
+      const setCls = (id, c) => { const el = cloned.querySelector('#' + id); if (el) el.className = c; };
       setCls('tabCheck', 'px-3.5 py-2 text-xs font-bold border-b-2 border-blue-600 text-blue-700');
       setCls('tabMatch', 'px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800');
       setCls('tabZero', 'px-3.5 py-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800');
@@ -2918,20 +3197,23 @@ let searchDebounceTimer = null;
       cloned.querySelector('#zeroRestoreOnlyWrap')?.classList.add('hidden');
 
       ['detailSearchInput', 'optDateFrom', 'optDateTo', 'catMapSearch', 'manualMatchSearch', 'lookupSearchInput'].forEach((id) => {
-        const el = cloned.querySelector(`#${id}`);
+        const el = cloned.querySelector('#' + id);
         if (el) el.setAttribute('value', '');
       });
-      ['optDiffCatsOnly', 'optZeroRestoreOnly'].forEach((id) => cloned.querySelector(`#${id}`)?.removeAttribute('checked'));
+      ['optDiffCatsOnly', 'optZeroRestoreOnly', 'optManualLinkedOnly', 'chkManualSelectAll'].forEach((id) => cloned.querySelector('#' + id)?.removeAttribute('checked'));
       cloned.querySelector('#uploadExpanded')?.classList.remove('hidden');
-      ['uploadCollapsedBar', 'resultSection', 'unmappedBadge', 'settingsPanel', 'typeChipsBar', 'activeFilterPill', 'activePeriodBadge',
+      ['uploadCollapsedBar', 'resultSection', 'unmappedBadge', 'settingsPanel', 'typeChipsBar', 'activeFilterPill', 'activePeriodBadge', 'btnClearManualSel',
        'unmappedModal', 'manualMatchModal', 'lookupModal', 'manualModal', 'updateModal', 'addPresetModal', 'confirmModal']
-        .forEach((id) => cloned.querySelector(`#${id}`)?.classList.add('hidden'));
+        .forEach((id) => cloned.querySelector('#' + id)?.classList.add('hidden'));
       cloned.querySelector('#btnRunCompare')?.setAttribute('disabled', 'disabled');
+      cloned.querySelector('#btnApplyManualMulti')?.setAttribute('disabled', 'disabled');
 
       const blob = new Blob(['<!DOCTYPE html>\n' + cloned.outerHTML], { type: 'text/html;charset=utf-8' });
-      triggerDownload(blob, `연구비_집행내역_점검_v${APP_VERSION}.html`);
-      showToast(`연구비_집행내역_점검_v${APP_VERSION}.html 저장 완료`, 'success');
+      triggerDownload(blob, '연구비_집행내역_점검_v' + APP_VERSION + '.html');
+      showToast('연구비_집행내역_점검_v' + APP_VERSION + '.html 저장 완료', 'success');
     }
+
+
 
     /* ================= 버전 확인 ================= */
     function hasCustomPresetData() {
@@ -3103,7 +3385,7 @@ let searchDebounceTimer = null;
         openConfirm('전체 초기화', '업로드된 파일, 대조 결과 및 확인·메모·수동매칭 기록을 모두 초기화할까요?', '전체 초기화', () => {
           state.filesA = []; state.filesB = []; state.headersA = []; state.headersB = [];
           state.catsA = []; state.catsB = []; state.activeCatMap = {}; state.excludedCatsA = new Set();
-          state.result = null; state.activeTab = 'CHECK'; state.filterCat = 'ALL'; state.filterType = 'ALL';
+          state.result = null; state.activeTab = 'CHECK'; state.filterCat = 'ALL'; state.filterType = 'ALL'; state.filterMatchStage = 'ALL';
           state.searchQuery = ''; state.diffCatsOnly = false; state.zeroRestoreOnly = false;
           state.sortCol = ''; state.sortDir = 'asc';
           clearWorkRecords();
@@ -3121,6 +3403,7 @@ let searchDebounceTimer = null;
           showToast('파일과 확인·메모 기록이 모두 초기화되었습니다.', 'info');
         });
       });
+
 
 
       ['colA_cat', 'colB_cat'].forEach((id) => $(id)?.addEventListener('change', () => extractCategoriesAndBuildMapping(true)));
@@ -3319,7 +3602,7 @@ let searchDebounceTimer = null;
       ['CHECK', 'MATCH', 'ZERO'].forEach((t) => {
         $(t === 'CHECK' ? 'tabCheck' : (t === 'MATCH' ? 'tabMatch' : 'tabZero'))?.addEventListener('click', () => {
           state.activeTab = t;
-          if ((t === 'ZERO' && state.sortCol === 'catA') || (t !== 'ZERO' && state.sortCol === 'catB')) {
+          if ((t === 'ZERO' && state.sortCol === 'catA') || (t !== 'ZERO' && (state.sortCol === 'catB' || state.sortCol === 'restoreAmt'))) {
             state.sortCol = '';
             state.sortDir = 'asc';
           }
@@ -3331,7 +3614,11 @@ let searchDebounceTimer = null;
         const chip = e.target.closest('[data-type-chip]');
         if (!chip) return;
         const code = chip.dataset.typeChip;
-        state.filterType = (state.filterType === code && code !== 'ALL') ? 'ALL' : code;
+        if (state.activeTab === 'MATCH') {
+          state.filterMatchStage = (state.filterMatchStage === code && code !== 'ALL') ? 'ALL' : code;
+        } else {
+          state.filterType = (state.filterType === code && code !== 'ALL') ? 'ALL' : code;
+        }
         renderDetailTable();
       });
 
@@ -3426,7 +3713,14 @@ $('detailTbody')?.addEventListener('change', (e) => {
           const m = state.result.matchedList.find((x) => x.key === key);
           if (!m) return;
           const addUndone = (k) => { if (!state.undoneKeys.includes(k)) state.undoneKeys.push(k); };
-          if (m.stageCode === 'MANUAL') state.manualPairs = state.manualPairs.filter((p) => !(p.keyA === m.keyA && p.keyB === m.keyB));
+          if (m.stageCode === 'MANUAL') {
+            const normSig = (p) => {
+              const ka = Array.isArray(p.keysA) ? p.keysA : (p.keyA ? [p.keyA] : []);
+              const kb = Array.isArray(p.keysB) ? p.keysB : (p.keyB ? [p.keyB] : []);
+              return ka.join(',') + '=>' + kb.join(',');
+            };
+            state.manualPairs = state.manualPairs.filter((p) => normSig(p) !== m.manualSig);
+          }
           else if (m.stageCode === 'APPROVED') state.approvedCross = state.approvedCross.filter((p) => !(p.keyA === m.keyA && p.keyB === m.keyB));
           else if (Array.isArray(m.keysA) && Array.isArray(m.keysB) && m.keysA.length && m.keysB.length) {
             m.keysA.forEach((ka) => m.keysB.forEach((kb) => addUndone(`${ka}|${kb}`)));
@@ -3436,28 +3730,71 @@ $('detailTbody')?.addEventListener('change', (e) => {
       });
 
       $('manualMatchSearch')?.addEventListener('input', renderManualMatchCandidates);
-      $('manualMatchTbody')?.addEventListener('click', (e) => {
+$('manualMatchCatFilter')?.addEventListener('change', (e) => {
+        if (!state.manualMatchCtx) return;
+        state.manualMatchCtx.catFilter = e.target.value || 'ALL';
+        if (state.manualMatchCtx.catFilter !== 'ALL') {
+          state.manualMatchCtx.linkedOnly = false;
+          if ($('optManualLinkedOnly')) $('optManualLinkedOnly').checked = false;
+        }
+        renderManualMatchCandidates();
+      });
+$('optManualLinkedOnly')?.addEventListener('change', (e) => {
+        if (!state.manualMatchCtx) return;
+        state.manualMatchCtx.linkedOnly = !!e.target.checked;
+        if (state.manualMatchCtx.linkedOnly) {
+          state.manualMatchCtx.catFilter = 'ALL';
+          if ($('manualMatchCatFilter')) $('manualMatchCatFilter').value = 'ALL';
+        }
+        renderManualMatchCandidates();
+      });
+$('manualMatchThead')?.addEventListener('click', (e) => {
+        const th = e.target.closest('[data-manual-sort]');
+        if (!th || !state.manualMatchCtx) return;
+        const col = th.dataset.manualSort;
+        if (state.manualMatchCtx.sortCol === col) state.manualMatchCtx.sortDir = state.manualMatchCtx.sortDir === 'asc' ? 'desc' : 'asc';
+        else { state.manualMatchCtx.sortCol = col; state.manualMatchCtx.sortDir = 'asc'; }
+        renderManualMatchCandidates();
+      });
+$('chkManualSelectAll')?.addEventListener('change', (e) => {
+        const ctx = state.manualMatchCtx;
+        if (!ctx) return;
+        const checked = !!e.target.checked;
+        (ctx.visibleKeys || []).forEach((k) => {
+          if (checked) ctx.selectedKeys.add(k); else ctx.selectedKeys.delete(k);
+        });
+        renderManualMatchCandidates();
+      });
+$('btnClearManualSel')?.addEventListener('click', () => {
+        if (!state.manualMatchCtx) return;
+        state.manualMatchCtx.selectedKeys.clear();
+        renderManualMatchCandidates();
+      });
+$('manualMatchTbody')?.addEventListener('change', (e) => {
+        const chk = e.target.closest('[data-manual-chk]');
+        if (!chk || !state.manualMatchCtx) return;
+        const k = chk.dataset.manualChk;
+        if (chk.checked) state.manualMatchCtx.selectedKeys.add(k);
+        else state.manualMatchCtx.selectedKeys.delete(k);
+        const tr = chk.closest('tr');
+        if (tr) tr.className = chk.checked ? 'bg-blue-50/70' : 'hover:bg-blue-50/40';
+        updateManualMatchFooter();
+      });
+$('manualMatchTbody')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-pick-manual]');
         if (!btn || !state.manualMatchCtx) return;
-        const base = state.manualMatchCtx.item;
         const picked = state.result.checkList.find((x) => x.key === btn.dataset.pickManual);
-        if (!picked) return;
-        const isReturnMode = base.type === 'CREDIT_A' || base.type === 'RETURN_B';
-        let keyA = '', keyB = '';
-        if (isReturnMode) {
-          keyA = base.type === 'CREDIT_A' ? base.keyA : picked.keyA;
-          keyB = base.type === 'RETURN_B' ? base.keyB : picked.keyB;
-        } else if (base.type === 'ONLY_B') {
-          keyA = picked.keyA; keyB = base.keyB;
-        } else {
-          keyA = base.keyA; keyB = picked.keyB;
-        }
-        if (keyA && keyB) {
-          state.manualPairs.push(isReturnMode ? { keyA, keyB, kind: 'RETURN' } : { keyA, keyB });
-          saveWorkTemp(); $('manualMatchModal').classList.add('hidden'); runComparison();
-          showToast('수동 매칭이 연결되었습니다.', 'success');
-        }
+        if (picked) commitManualMatch([picked]);
       });
+$('btnApplyManualMulti')?.addEventListener('click', () => {
+        const ctx = state.manualMatchCtx;
+        if (!ctx || !state.result) return;
+        const env = getManualMatchEnv(ctx.item);
+        const pickedItems = env.allCands.filter((c) => ctx.selectedKeys.has(c.key));
+        if (pickedItems.length) commitManualMatch(pickedItems);
+      });
+
+
 
       $('btnLookup30')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = true; renderLookupModal(); } });
       $('btnLookupAll')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = false; renderLookupModal(); } });
@@ -3521,11 +3858,21 @@ $('detailTbody')?.addEventListener('change', (e) => {
       document.querySelectorAll('[data-modal-backdrop]').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) b.classList.add('hidden'); }));
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') document.querySelectorAll('[data-modal-backdrop]').forEach((m) => m.classList.add('hidden'));
-        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && state.result && !$('resultSection')?.classList.contains('hidden')) {
-          e.preventDefault(); $('detailSearchInput')?.focus(); $('detailSearchInput')?.select();
+        if (e.key === 'Escape') {
+          const cm = $('confirmModal');
+          if (cm && !cm.classList.contains('hidden')) { cm.classList.add('hidden'); return; }
+          document.querySelectorAll('[data-modal-backdrop]').forEach((m) => m.classList.add('hidden'));
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          if ($('manualMatchModal') && !$('manualMatchModal').classList.contains('hidden')) {
+            e.preventDefault(); $('manualMatchSearch')?.focus(); $('manualMatchSearch')?.select();
+          } else if ($('lookupModal') && !$('lookupModal').classList.contains('hidden')) {
+            e.preventDefault(); $('lookupSearchInput')?.focus(); $('lookupSearchInput')?.select();
+          } else if (state.result && !$('resultSection')?.classList.contains('hidden')) {
+            e.preventDefault(); $('detailSearchInput')?.focus(); $('detailSearchInput')?.select();
+          }
         }
       });
+
 
       setTimeout(() => checkUpdate(true), 800);
     }
