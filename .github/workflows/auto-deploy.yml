@@ -37,10 +37,10 @@ jobs:
           const scriptMatch = html.match(/<script\s+id=["']appMainScript["'][^>]*>([\s\S]*?)<\/script>/i);
           if (!scriptMatch) lockErrors.push('appMainScript 누락'); else { try { new Function(scriptMatch[1]); } catch (e) { lockErrors.push('JS 문법 오류: ' + e.message); } }
           const verEsc = version.replace(/\./g, '\\.');
-          if (!new RegExp('id=["']appVersionBadge["'][^>]*>v' + verEsc + '<\/span>').test(html)) lockErrors.push('#appVersionBadge 불일치');
-          if (!new RegExp('id=["']manualVerBadge["'][^>]*>v' + verEsc + '<\/span>').test(html)) lockErrors.push('#manualVerBadge 불일치');
-          if (!new RegExp('id=["']updateCurVer["'][^>]*>v' + verEsc + '<\/div>').test(html)) lockErrors.push('#updateCurVer 불일치');
-          if (!new RegExp('const\\s+APP_VERSION\\s*=\\s*["']' + verEsc + '["'];').test(html)) lockErrors.push('APP_VERSION 불일치');
+          if (!new RegExp('id=["\']appVersionBadge["\'][^>]*>v' + verEsc + '</span>').test(html)) lockErrors.push('#appVersionBadge 불일치');
+          if (!new RegExp('id=["\']manualVerBadge["\'][^>]*>v' + verEsc + '</span>').test(html)) lockErrors.push('#manualVerBadge 불일치');
+          if (!new RegExp('id=["\']updateCurVer["\'][^>]*>v' + verEsc + '</div>').test(html)) lockErrors.push('#updateCurVer 불일치');
+          if (!new RegExp('const\\s+APP_VERSION\\s*=\\s*["\']' + verEsc + '["\'];').test(html)) lockErrors.push('APP_VERSION 불일치');
           if (countMatches(/id=["']btnDownloadExcel["']/g) !== 1) lockErrors.push('#btnDownloadExcel 개수 오류');
           if (countMatches(/\$\(['"]btnDownloadExcel['"]\)\?\.addEventListener\(['"]click['"],\s*downloadExcel\)/g) !== 1) lockErrors.push('btnDownloadExcel 이벤트 오류');
           if (countMatches(/function\s+triggerDownload\s*\(/g) !== 1) lockErrors.push('triggerDownload 중복/누락');
