@@ -1,236 +1,127 @@
 name: Auto Release & Deploy Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "*.html"
-      - "!index.html"
-      - "version.json"
-  workflow_dispatch:
+push:
+branches: ["main"]
+workflow_dispatch:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+contents: write
+pages: write
+id-token: write
+
+연속 업로드 시 동시 실행 충돌(non-fast-forward) 방지
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+group: "pages-auto-release"
+cancel-in-progress: false
 
 jobs:
-  release-and-deploy:
-    if: github.actor != 'github-actions[bot]'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+release-and-deploy:
+environment:
+name: github-pages
+url: ${{ steps.deployment.outputs.page_url }}
+runs-on: ubuntu-latest
 
-      - name: Update version, index.html and version.json
-        id: prep
-        run: |
-          node << 'EOF'
-          const fs = require('fs');
-          const { execSync, execFileSync } = require('child_process');
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
 
-          function compareVersions(a, b) {
-            const pa = String(a || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-            const pb = String(b || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-            for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-              if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
-            }
-            return 0;
-          }
+  - name: Update version, index.html and version.json
+    run: |
+      node <<'EOF'
+      const fs = require('fs');
+      const path = require('path');
 
-          // 0. 이번 커밋에서 변경된 파일 목록 확인
-          let changedAll = [];
-          try {
-            changedAll = execFileSync(
-              'git',
-              ['-c', 'core.quotepath=false', 'diff-tree', '--no-commit-id', '--name-only', '--diff-filter=AM', '-r', 'HEAD'],
-              { encoding: 'utf8' }
-            )
-              .split(/\r?\n/)
-              .map((f) => f.trim())
-              .filter(Boolean);
-          } catch {}
+      const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
+      if (!files.length) {
+        console.log('대상 HTML 파일 없음 - 기존 index.html 유지');
+        process.exit(0);
+      }
 
-          // version.json만 단독 수정된 경우: 버전 증가/덮어쓰기 없이 그대로 GitHub Pages에만 즉시 배포
-          const isVersionJsonOnly =
-            process.env.GITHUB_EVENT_NAME === 'push' &&
-            changedAll.length > 0 &&
-            changedAll.every((f) => f === 'version.json') &&
-            fs.existsSync('index.html') &&
-            fs.existsSync('version.json');
+      const parseVer = (name) => {
+        const m = name.match(/_v(\d{6})\.(\d+)\.html$/);
+        return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [0, 0];
+      };
+      files.sort((a, b) => {
+        const [da, ma] = parseVer(a);
+        const [db, mb] = parseVer(b);
+        return da !== db ? db - da : mb - ma;
+      });
 
-          if (isVersionJsonOnly) {
-            fs.mkdirSync('_site', { recursive: true });
-            fs.copyFileSync('index.html', '_site/index.html');
-            fs.copyFileSync('version.json', '_site/version.json');
-            console.log('version.json 단독 수정 감지: 수정된 내용 그대로 GitHub Pages에 즉시 반영합니다.');
-            process.exit(0);
-          }
+      const latestFile = files[0];
+      const verMatch = latestFile.match(/_v(\d{6}\.\d+)\.html$/);
+      const version = verMatch[1];
+      const html = fs.readFileSync(latestFile, 'utf8');
 
-          // 1. 한국 시간(KST) 기준 날짜 계산
-          const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-          const yyyy = String(nowKst.getUTCFullYear());
-          const yy = yyyy.slice(-2);
-          const mm = String(nowKst.getUTCMonth() + 1).padStart(2, '0');
-          const dd = String(nowKst.getUTCDate()).padStart(2, '0');
-          const todayVer = `${yy}${mm}${dd}`;
-          const releaseDate = `${yyyy}-${mm}-${dd}`;
+      // 1. index.html 갱신
+      fs.writeFileSync('index.html', html, 'utf8');
 
-          // 2. 기존 version.json 확인
-          let prevVer = '';
-          let pageUrl = 'https://gslee-crypto.github.io/research-check-version/';
-          if (fs.existsSync('version.json')) {
-            try {
-              const prev = JSON.parse(fs.readFileSync('version.json', 'utf8'));
-              prevVer = String(prev.version || '').trim().replace(/^v/i, '');
-              if (prev.pageUrl) pageUrl = prev.pageUrl;
-            } catch {}
-          }
+      // 2. 구버전 HTML 파일 정리
+      for (const oldFile of files.slice(1)) {
+        fs.unlinkSync(oldFile);
+        console.log('Deleted old file:', oldFile);
+      }
 
-          // 3. 방금 업로드된 최신 HTML 파일 자동 탐색
-          const repoFiles = fs.readdirSync('.');
-          const rootHtmlFiles = repoFiles.filter(
-            (f) => f.toLowerCase().endsWith('.html') && f !== 'index.html'
-          );
+      // 3. HTML 내부 #releaseNotesMeta에서 업데이트 내역(notes) 자동 추출
+      let notes = [];
+      const metaMatch = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
+      if (metaMatch) {
+        try {
+          const parsed = JSON.parse(metaMatch[1].trim());
+          if (Array.isArray(parsed) && parsed.length) notes = parsed.map((x) => String(x));
+        } catch (e) {
+          console.warn('releaseNotesMeta 파싱 실패:', e.message);
+        }
+      }
+      // 메타 태그가 없는 구버전 HTML이면 기존 version.json의 notes 유지
+      if (!notes.length && fs.existsSync('version.json')) {
+        try {
+          const prev = JSON.parse(fs.readFileSync('version.json', 'utf8'));
+          if (Array.isArray(prev.notes)) notes = prev.notes;
+        } catch (_) {}
+      }
 
-          let srcFile = '';
-          const changedHtml = changedAll.filter(
-            (f) => f.toLowerCase().endsWith('.html') && f !== 'index.html' && !f.includes('/')
-          );
-          for (const c of changedHtml) {
-            const matched = rootHtmlFiles.find((rf) => rf === c || rf.normalize('NFC') === c.normalize('NFC'));
-            if (matched) {
-              srcFile = matched;
-              break;
-            }
-          }
+      // 4. 배포일 계산 (YYMMDD -> 20YY-MM-DD, KST 기준 폴백)
+      const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
+      const releaseDate = dm
+        ? `20${dm[1]}-${dm[2]}-${dm[3]}`
+        : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
-          // 수동 실행(workflow_dispatch) 등일 때는 가장 최근 커밋된 HTML 파일 선택
-          if (!srcFile && rootHtmlFiles.length) {
-            rootHtmlFiles.sort((a, b) => {
-              const ta = Number(execFileSync('git', ['log', '-1', '--format=%ct', '--', a], { encoding: 'utf8' }).trim()) || 0;
-              const tb = Number(execFileSync('git', ['log', '-1', '--format=%ct', '--', b], { encoding: 'utf8' }).trim()) || 0;
-              return tb - ta;
-            });
-            srcFile = rootHtmlFiles[0];
-          }
-          if (!srcFile && fs.existsSync('index.html')) {
-            srcFile = 'index.html';
-          }
+      const versionJson = {
+        version,
+        releaseDate,
+        pageUrl: 'https://gslee-crypto.github.io/research-check-version/',
+        notes
+      };
+      fs.writeFileSync('version.json', JSON.stringify(versionJson, null, 2) + '\n', 'utf8');
+      console.log('Updated index.html & version.json -> v' + version, `(${notes.length} notes)`);
+      EOF
 
-          if (!srcFile) {
-            console.error('원본 HTML 파일을 찾을 수 없습니다.');
-            process.exit(1);
-          }
+  - name: Commit updated index.html and version.json
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "github-actions[bot]@users.noreply.github.com"
+      git add -A
+      if ! git diff --cached --quiet; then
+        VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('version.json','utf8')).version)")
+        git commit -m "chore: auto-release v${VER} [skip ci]"
+        git pull --rebase origin main
+        git push origin main
+      else
+        echo "No changes to commit."
+      fi
 
-          let html = fs.readFileSync(srcFile, 'utf8');
-          html = html.replace(/^\s*```html\s*\r?\n/i, '').replace(/\r?\n```\s*$/, '\n');
+  - name: Setup Pages
+    uses: actions/configure-pages@v5
 
-          // 4. 업로드된 HTML 파일 내부의 APP_VERSION 우선 채택 (기존보다 클 경우 그대로 사용)
-          const verMatch = html.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]\s*;/);
-          const fileVer = verMatch ? verMatch[1].trim().replace(/^v/i, '') : '';
+  - name: Upload Pages artifact
+    uses: actions/upload-pages-artifact@v3
+    with:
+      path: "."
 
-          let newVer = '';
-          if (fileVer && (!prevVer || compareVersions(fileVer, prevVer) > 0)) {
-            newVer = fileVer;
-          } else {
-            newVer = todayVer;
-            if (prevVer === todayVer) {
-              newVer = `${todayVer}.1`;
-            } else if (prevVer.startsWith(`${todayVer}.`)) {
-              const patch = parseInt(prevVer.slice(todayVer.length + 1), 10) || 0;
-              newVer = `${todayVer}.${patch + 1}`;
-            } else if (prevVer && compareVersions(newVer, prevVer) <= 0) {
-              const parts = prevVer.split('.');
-              const patch = (parseInt(parts[1], 10) || 0) + 1;
-              newVer = `${parts[0]}.${patch}`;
-            }
-          }
-
-          // 5. 버전 배지 및 업데이트 확인 주소(github.io 즉시 반영) 자동 치환
-          const fastVersionUrl = `${pageUrl.replace(/\/+$/, '')}/version.json`;
-          html = html.replace(/const\s+APP_VERSION\s*=\s*['"][^'"]+['"]\s*;/, `const APP_VERSION = '${newVer}';`);
-          html = html.replace(/const\s+VERSION_JSON_URL\s*=\s*['"][^'"]+['"]\s*;/, `const VERSION_JSON_URL = '${fastVersionUrl}';`);
-          html = html.replace(/(id="appVersionBadge"[^>]*>)v[^<]*(<\/span>)/, `$1v${newVer}$2`);
-          html = html.replace(/(id="updateCurVer"[^>]*>)v[^<]*(<\/span>)/, `$1v${newVer}$2`);
-          html = html.replace(/(상세 사용설명서<\/h3>\s*<span[^>]*>)v[^<]*(<\/span>)/, `$1v${newVer}$2`);
-
-          fs.writeFileSync('index.html', html, 'utf8');
-
-          // 구버전 원본 HTML 자동 정리 (저장소에 최신 원본 1개만 유지)
-          if (srcFile !== 'index.html') {
-            for (const f of rootHtmlFiles) {
-              if (f === srcFile) continue;
-              if (f.normalize('NFC').startsWith('연구비_집행내역_점검')) {
-                execFileSync('git', ['rm', '-f', '--', f]);
-              }
-            }
-          }
-
-          // 6. Commit 메시지에서 변경 내역(notes) 자동 추출
-          const rawMsg = execSync('git log -1 --pretty=%B', { encoding: 'utf8' }).trim();
-          const ignorePatterns = [
-            /^add files via upload$/i,
-            /^create\s+.+\.html$/i,
-            /^update\s+.+\.html$/i,
-            /^update\s+auto-deploy\.yml$/i,
-            /^update\s+version\.json$/i,
-            /^chore:\s*auto-release/i,
-          ];
-          const notes = rawMsg
-            .split(/\r?\n/)
-            .map((line) => line.replace(/^[-*•]\s*/, '').trim())
-            .filter((line) => line && !ignorePatterns.some((re) => re.test(line)));
-
-          if (!notes.length) {
-            notes.push('기능 개선 및 안정화 업데이트');
-          }
-
-          // 7. version.json 자동 생성
-          const versionObj = {
-            version: newVer,
-            releaseDate,
-            pageUrl,
-            notes,
-          };
-          fs.writeFileSync('version.json', JSON.stringify(versionObj, null, 2) + '\n', 'utf8');
-
-          // 8. GitHub Pages 배포용 폴더(_site) 준비
-          fs.mkdirSync('_site', { recursive: true });
-          fs.copyFileSync('index.html', '_site/index.html');
-          fs.copyFileSync('version.json', '_site/version.json');
-
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `new_ver=${newVer}\n`);
-          console.log(`Prepared v${newVer} from ${srcFile}`);
-          EOF
-
-      - name: Commit updated index.html and version.json
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html version.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: auto-release v${{ steps.prep.outputs.new_ver }} [skip ci]"
-            git push
-          fi
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "_site"
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+  - name: Deploy to GitHub Pages
+    id: deployment
+    uses: actions/deploy-pages@v4
