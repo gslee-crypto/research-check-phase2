@@ -33,7 +33,6 @@ steps:
     run: |
       node <<'EOF'
       const fs = require('fs');
-      const path = require('path');
 
       const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
       if (!files.length) {
