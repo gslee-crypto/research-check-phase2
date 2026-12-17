@@ -1,126 +1,119 @@
 name: Auto Release & Deploy Pages
 
 on:
-push:
-branches: ["main"]
-workflow_dispatch:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
 
 permissions:
-contents: write
-pages: write
-id-token: write
-
-연속 업로드 시 동시 실행 충돌(non-fast-forward) 방지
+  contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-group: "pages-auto-release"
-cancel-in-progress: false
+  group: "pages-auto-release"
+  cancel-in-progress: false
 
 jobs:
-release-and-deploy:
-environment:
-name: github-pages
-url: ${{ steps.deployment.outputs.page_url }}
-runs-on: ubuntu-latest
+  release-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
-    with:
-      fetch-depth: 0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-  - name: Update version, index.html and version.json
-    run: |
-      node <<'EOF'
-      const fs = require('fs');
+      - name: Update version, index.html and version.json
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
 
-      const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
-      if (!files.length) {
-        console.log('대상 HTML 파일 없음 - 기존 index.html 유지');
-        process.exit(0);
-      }
+          const files = fs.readdirSync('.').filter((f) => /^연구비_집행내역_점검_v\d{6}\.\d+\.html$/.test(f));
+          if (!files.length) {
+            console.log('대상 HTML 파일 없음 - 기존 index.html 유지');
+            process.exit(0);
+          }
 
-      const parseVer = (name) => {
-        const m = name.match(/_v(\d{6})\.(\d+)\.html$/);
-        return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [0, 0];
-      };
-      files.sort((a, b) => {
-        const [da, ma] = parseVer(a);
-        const [db, mb] = parseVer(b);
-        return da !== db ? db - da : mb - ma;
-      });
+          const parseVer = (name) => {
+            const m = name.match(/_v(\d{6})\.(\d+)\.html$/);
+            return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : [0, 0];
+          };
+          files.sort((a, b) => {
+            const [da, ma] = parseVer(a);
+            const [db, mb] = parseVer(b);
+            return da !== db ? db - da : mb - ma;
+          });
 
-      const latestFile = files[0];
-      const verMatch = latestFile.match(/_v(\d{6}\.\d+)\.html$/);
-      const version = verMatch[1];
-      const html = fs.readFileSync(latestFile, 'utf8');
+          const latestFile = files[0];
+          const verMatch = latestFile.match(/_v(\d{6}\.\d+)\.html$/);
+          const version = verMatch[1];
+          const html = fs.readFileSync(latestFile, 'utf8');
 
-      // 1. index.html 갱신
-      fs.writeFileSync('index.html', html, 'utf8');
+          fs.writeFileSync('index.html', html, 'utf8');
 
-      // 2. 구버전 HTML 파일 정리
-      for (const oldFile of files.slice(1)) {
-        fs.unlinkSync(oldFile);
-        console.log('Deleted old file:', oldFile);
-      }
+          for (const oldFile of files.slice(1)) {
+            fs.unlinkSync(oldFile);
+            console.log('Deleted old file:', oldFile);
+          }
 
-      // 3. HTML 내부 #releaseNotesMeta에서 업데이트 내역(notes) 자동 추출
-      let notes = [];
-      const metaMatch = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
-      if (metaMatch) {
-        try {
-          const parsed = JSON.parse(metaMatch[1].trim());
-          if (Array.isArray(parsed) && parsed.length) notes = parsed.map((x) => String(x));
-        } catch (e) {
-          console.warn('releaseNotesMeta 파싱 실패:', e.message);
-        }
-      }
-      // 메타 태그가 없는 구버전 HTML이면 기존 version.json의 notes 유지
-      if (!notes.length && fs.existsSync('version.json')) {
-        try {
-          const prev = JSON.parse(fs.readFileSync('version.json', 'utf8'));
-          if (Array.isArray(prev.notes)) notes = prev.notes;
-        } catch (_) {}
-      }
+          let notes = [];
+          const metaMatch = html.match(/<script\s+id=["']releaseNotesMeta["'][^>]*>([\s\S]*?)<\/script>/i);
+          if (metaMatch) {
+            try {
+              const parsed = JSON.parse(metaMatch[1].trim());
+              if (Array.isArray(parsed) && parsed.length) notes = parsed.map((x) => String(x));
+            } catch (e) {
+              console.warn('releaseNotesMeta 파싱 실패:', e.message);
+            }
+          }
+          if (!notes.length && fs.existsSync('version.json')) {
+            try {
+              const prev = JSON.parse(fs.readFileSync('version.json', 'utf8'));
+              if (Array.isArray(prev.notes)) notes = prev.notes;
+            } catch (_) {}
+          }
 
-      // 4. 배포일 계산 (YYMMDD -> 20YY-MM-DD, KST 기준 폴백)
-      const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
-      const releaseDate = dm
-        ? `20${dm[1]}-${dm[2]}-${dm[3]}`
-        : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+          const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
+          const releaseDate = dm
+            ? `20${dm[1]}-${dm[2]}-${dm[3]}`
+            : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 
-      const versionJson = {
-        version,
-        releaseDate,
-        pageUrl: 'https://gslee-crypto.github.io/research-check-version/',
-        notes
-      };
-      fs.writeFileSync('version.json', JSON.stringify(versionJson, null, 2) + '\n', 'utf8');
-      console.log('Updated index.html & version.json -> v' + version, `(${notes.length} notes)`);
-      EOF
+          const versionJson = {
+            version,
+            releaseDate,
+            pageUrl: 'https://gslee-crypto.github.io/research-check-version/',
+            notes
+          };
+          fs.writeFileSync('version.json', JSON.stringify(versionJson, null, 2) + '\n', 'utf8');
+          console.log('Updated index.html & version.json -> v' + version, `(${notes.length} notes)`);
+          EOF
 
-  - name: Commit updated index.html and version.json
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "github-actions[bot]@users.noreply.github.com"
-      git add -A
-      if ! git diff --cached --quiet; then
-        VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('version.json','utf8')).version)")
-        git commit -m "chore: auto-release v${VER} [skip ci]"
-        git pull --rebase origin main
-        git push origin main
-      else
-        echo "No changes to commit."
-      fi
+      - name: Commit updated index.html and version.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('version.json','utf8')).version)")
+            git commit -m "chore: auto-release v${VER} [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "No changes to commit."
+          fi
 
-  - name: Setup Pages
-    uses: actions/configure-pages@v5
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
-  - name: Upload Pages artifact
-    uses: actions/upload-pages-artifact@v3
-    with:
-      path: "."
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
 
-  - name: Deploy to GitHub Pages
-    id: deployment
-    uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
