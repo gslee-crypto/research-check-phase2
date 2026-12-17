@@ -41,7 +41,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">연구비 집행내역 점검</h1>
-            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.7</span>
+            <span id="appVersionBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">v261217.8</span>
           </div>
           <p class="text-[11px] text-slate-500 truncate">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 대조 · 100% 브라우저 로컬 처리</p>
         </div>
@@ -381,22 +381,23 @@
         </div>
         <div id="manualMatchHint" class="text-[11px] text-slate-500">체크박스로 여러 건(1:N·N:1)을 선택해 일괄 매칭하거나, [선택]·[+ 추가]로 즉시 연결할 수 있습니다.</div>
       </div>
-      <div class="max-h-[50vh] overflow-y-auto">
+      <div class="max-h-[48vh] overflow-y-auto">
         <table class="w-full text-xs border-collapse">
           <thead id="manualMatchThead" class="sticky top-0 bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] font-bold"></thead>
           <tbody id="manualMatchTbody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
-      <div id="manualMatchFooter" class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3 flex-wrap text-xs">
-        <div id="manualMatchSumInfo" class="flex items-center gap-2 flex-wrap text-slate-600 tabular-nums">여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.</div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-wrap">
+        <div id="manualMatchSumInfo" class="flex items-center gap-2 flex-wrap text-xs text-slate-600 tabular-nums">여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.</div>
         <div class="flex items-center gap-2">
-          <button id="btnClearManualSel" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-800">선택 해제</button>
-          <button type="button" data-close-modal="manualMatchModal" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">닫기</button>
-          <button id="btnApplyManualMulti" type="button" disabled class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold shadow-sm transition">선택 일괄 매칭</button>
+          <button id="btnClearManualSel" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition">선택 해제</button>
+          <button type="button" data-close-modal="manualMatchModal" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">닫기</button>
+          <button id="btnApplyManualMulti" type="button" disabled="disabled" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-xs font-bold text-white shadow-sm transition">선택 일괄 매칭</button>
         </div>
       </div>
     </div>
   </div>
+
 
 
   <!-- 모달 3: 통합 조회 모달 -->
@@ -425,6 +426,25 @@
     </div>
   </div>
 
+  <!-- 모달 3-2: 매칭 상세 내역 팝업 -->
+  <div id="matchDetailModal" class="hidden fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2 flex-wrap min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">매칭 상세 내역</h3>
+          <span id="matchDetailStageBadge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold"></span>
+        </div>
+        <button type="button" data-close-modal="matchDetailModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="matchDetailBody" class="p-5 space-y-3.5 max-h-[65vh] overflow-y-auto text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-wrap">
+        <button id="btnUndoFromMatchDetail" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">이 매칭 해제</button>
+        <button type="button" data-close-modal="matchDetailModal" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+
 
   <!-- 모달 4: 상세 사용설명서 -->
   <div id="manualModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop>
@@ -433,7 +453,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-base font-extrabold text-slate-900">상세 사용설명서</h3>
-            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.7</span>
+            <span id="manualVerBadge" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">v261217.8</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">내부 각계정원장 ↔ 외부 연구비 시스템(이지바로·RCMS) 정밀 비교·점검 실무 가이드</p>
         </div>
@@ -478,6 +498,7 @@
   </div>
 
 
+
   <!-- 모달 5: 버전 확인 -->
   <div id="updateModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" data-modal-backdrop="">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full overflow-hidden">
@@ -489,7 +510,7 @@
         <div class="grid grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-slate-500">현재 버전</div>
-            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.7</div>
+            <div id="updateCurVer" class="text-base font-extrabold text-slate-800 mt-0.5">v261217.8</div>
           </div>
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
             <div class="text-blue-600">최신 버전</div>
@@ -554,13 +575,13 @@
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script id="embeddedPresets" type="application/json">{}</script>
-  <script id="releaseNotesMeta" type="application/json">["모든 검색창(상세 내역·수동 매칭·통합 조회·세부 설정)을 입력 후 Enter 키로 검색 실행하도록 개선","외부 내역(확인 필요·일치 내역·외부 0원·수동 매칭·외부내역 조회)에 등록/이체일자 함께 표시 및 원클릭 복사 지원","내부 내역(수동 매칭 기존 그룹·모달 기준 바 포함) 발의/결의번호 원클릭 복사 일관 적용","비목별 비교표 미확인 비목 필터·외부 0원 빠른 필터 칩 및 내부/외부 조회 대칭화 반영"]</script>
+  <script id="releaseNotesMeta" type="application/json">["외부·내부 내역 조회 창에서 이미 매칭된 건의 상세 내역(내부↔외부 연결 내역·발의번호·일자 복사·바로 해제)을 팝업으로 확인하는 기능 추가","모든 검색창(상세 내역·수동 매칭·통합 조회·세부 설정)을 입력 후 Enter 키로 검색 실행하도록 개선","외부 내역에 이체·등록일자 함께 표시 및 원클릭 복사, 내부 내역 발의/결의번호 원클릭 복사 확대","비목별 비교표 미확인 비목 필터·외부 0원 빠른 필터 칩 및 내부/외부 조회 대칭화 반영"]</script>
 
   <script id="appMainScript">
   (function () {
     'use strict';
 
-    const APP_VERSION = '261217.7';
+    const APP_VERSION = '261217.8';
     const VERSION_JSON_URL = 'https://gslee-crypto.github.io/research-check-version/version.json';
     const STORAGE_PRESETS_KEY = 'rc_presets_v5';
     const STORAGE_WORK_KEY = 'rc_work_temp_v5';
@@ -1076,6 +1097,7 @@
     function getMemo(key) { const r = state.reviews[key]; return (r && typeof r === "object" && r.memo != null) ? String(r.memo) : ""; }
     function renderVoucherCopyBtn(voucher) { const v = String(voucher || "").trim(); if (!v) return ""; return "<button type=\"button\" data-copy-voucher=\"" + escapeHtml(v) + "\" class=\"ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-mono\" title=\"클릭하여 발의/결의번호 복사\">" + escapeHtml(v) + "</button>"; }
     function renderDateCopyBtn(dateVal, prefix = "", subtle = false) { const d = String(dateVal || "").trim(); if (!d) return subtle ? "" : "-"; const cls = subtle ? "inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-500 hover:text-emerald-800 text-[10px] font-mono tabular-nums transition" : "inline-flex items-center px-1 py-0.5 -mx-1 rounded hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 tabular-nums transition"; return "<button type=\"button\" data-copy-date=\"" + escapeHtml(d) + "\" class=\"" + cls + "\" title=\"클릭하여 일자 복사\">" + (prefix ? escapeHtml(prefix) + " " : "") + escapeHtml(d) + "</button>"; }
+
 
 
 
@@ -1881,6 +1903,7 @@
 
 
 
+
       const groupMap = new Map(), usedExtNorms = new Set();
       Array.from(internalStatsByCat.values()).forEach((st) => {
         const extNorm = st.mappedB ? normCat(st.mappedB) : '';
@@ -2220,6 +2243,7 @@
 
 
 
+
     function renderDetailTable(preserveScroll = false) {
       const res = state.result, wrap = $('detailTableWrap'), thead = $('detailThead'), tbody = $('detailTbody');
       if (!res || !wrap || !thead || !tbody) return;
@@ -2493,30 +2517,33 @@
         const vHtml = !env.wantB ? renderVoucherCopyBtn(c.voucher) : "", rBadge = (env.wantB && c.restoreAmt > 0) ? "<div class=\"mt-0.5\"><span class=\"inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold\">복원 " + fmtWon(c.restoreAmt) + "</span></div>" : "";
         return "<tr class=\"" + (checked ? "bg-blue-50/70" : "hover:bg-blue-50/40") + "\"><td class=\"px-3 py-2 text-center\"><input type=\"checkbox\" data-manual-chk=\"" + escapeHtml(c.key) + "\" " + (checked ? "checked" : "") + " class=\"rounded border-slate-300 text-blue-600 cursor-pointer\" /></td><td class=\"px-3 py-2 whitespace-nowrap tabular-nums\">" + dHtml + "</td><td class=\"px-3 py-2 whitespace-nowrap font-semibold\">" + escapeHtml(env.getCandCat(c)) + linkBadge + "</td><td class=\"px-3 py-2\">" + escapeHtml(env.wantB ? (c.descB || c.desc) : c.desc) + vHtml + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold " + (Math.abs(c.amt) === baseAbs ? "text-emerald-700" : "text-slate-700") + "\"><div>" + fmtWon(c.amt) + "</div>" + rBadge + "</td><td class=\"px-3 py-2 text-center\"><button type=\"button\" data-pick-manual=\"" + escapeHtml(c.key) + "\" class=\"px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold\">선택</button></td></tr>";
       }).join("");
-      const emptyMsg = (env.allCands.length === 0 && env.existingGroups.length === 0) ? "연결 가능한 상대 후보가 없습니다. (이미 일치 내역 탭에 매칭된 건이 있는지 확인해 보세요.)" : (ctx.days30 ? "±30일 이내 조건에 맞는 후보가 없습니다. (±30일 이내 체크를 해제해 보세요.)" : "조건에 맞는 상대 후보가 없습니다.");
-      $("manualMatchTbody").innerHTML = (groupRowsHtml + candRowsHtml) || ("<tr><td colspan=\"6\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyMsg + "</td></tr>");
+      const emptyMsg = ctx.days30 ? "조건에 맞는 상대 후보가 없습니다. ('±30일 이내' 체크를 해제해 보세요.)" : "조건에 맞는 상대 후보가 없습니다. (이미 '일치 내역' 탭에 매칭된 건이 있는지 확인해 보세요.)";
+      $("manualMatchTbody").innerHTML = (groupRowsHtml + candRowsHtml) || "<tr><td colspan=\"6\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyMsg + "</td></tr>";
       updateManualMatchFooter();
-    }
-    function appendToManualMatch(pairIdx) {
-      const ctx = state.manualMatchCtx; if (!ctx || !state.result) return; const pair = state.manualPairs[pairIdx]; if (!pair) return;
-      const base = ctx.item, env = getManualMatchEnv(base), keysA = Array.isArray(pair.keysA) ? [...pair.keysA] : (pair.keyA ? [pair.keyA] : []), keysB = Array.isArray(pair.keysB) ? [...pair.keysB] : (pair.keyB ? [pair.keyB] : []);
-      const addKey = env.wantB ? base.keyA : base.keyB; if (!addKey) return;
-      if (env.wantB) { if (!keysA.includes(addKey)) keysA.push(addKey); } else { if (!keysB.includes(addKey)) keysB.push(addKey); }
-      const grp = env.existingGroups.find((g) => g.m.manualPairIdx === pairIdx), remain = grp ? grp.remain : 0, afterDiff = remain - Math.abs(base.amt);
-      const doAppend = () => { state.manualPairs[pairIdx] = pair.kind === "RETURN" ? { keysA, keysB, kind: "RETURN" } : { keysA, keysB }; saveWorkTemp(); $("manualMatchModal").classList.add("hidden"); runComparison(); showToast("기존 수동 매칭 (" + keysA.length + ":" + keysB.length + ")에 추가되었습니다.", "success"); };
-      if (afterDiff !== 0 && Math.abs(afterDiff) > Math.abs(remain)) openConfirm("금액 초과 확인", "이 건(" + fmtWon(Math.abs(base.amt)) + ")을 추가하면 그룹 차액이 " + fmtWon(afterDiff) + "이 됩니다.\n그래도 기존 수동 매칭에 추가할까요?", "추가 연결", doAppend); else doAppend();
     }
     function commitManualMatch(pickedItems) {
       const ctx = state.manualMatchCtx; if (!ctx || !Array.isArray(pickedItems) || !pickedItems.length) return;
-      const base = ctx.item, isReturnMode = base.type === "CREDIT_A" || base.type === "RETURN_B"; let keysA = [], keysB = [];
-      if (isReturnMode) { if (base.type === "CREDIT_A") { keysA = [base.keyA]; keysB = pickedItems.map((x) => x.keyB).filter(Boolean); } else { keysA = pickedItems.map((x) => x.keyA).filter(Boolean); keysB = [base.keyB]; } }
-      else if (base.type === "ONLY_B") { keysA = pickedItems.map((x) => x.keyA).filter(Boolean); keysB = [base.keyB]; }
-      else { keysA = [base.keyA]; keysB = pickedItems.map((x) => x.keyB).filter(Boolean); }
+      const base = ctx.item, isReturnMode = base.type === "CREDIT_A" || base.type === "RETURN_B", wantB = base.type === "ONLY_A" || base.type === "CAT_MISMATCH" || base.type === "CREDIT_A";
+      const keysA = wantB ? (base.keyA ? [base.keyA] : []) : pickedItems.map((x) => x.keyA).filter(Boolean);
+      const keysB = wantB ? pickedItems.map((x) => x.keyB).filter(Boolean) : (base.keyB ? [base.keyB] : []);
       if (!keysA.length || !keysB.length) return;
-      const doCommit = () => { if (keysA.length === 1 && keysB.length === 1) state.manualPairs.push(isReturnMode ? { keyA: keysA[0], keyB: keysB[0], kind: "RETURN" } : { keyA: keysA[0], keyB: keysB[0] }); else state.manualPairs.push(isReturnMode ? { keysA, keysB, kind: "RETURN" } : { keysA, keysB }); saveWorkTemp(); $("manualMatchModal").classList.add("hidden"); runComparison(); showToast((keysA.length === 1 && keysB.length === 1) ? "수동 매칭이 연결되었습니다." : ("수동 매칭 (" + keysA.length + ":" + keysB.length + ")이 연결되었습니다."), "success"); };
-      const baseAbs = Math.abs(base.amt), selSum = pickedItems.reduce((s, x) => s + Math.abs(x.amt), 0), diff = baseAbs - selSum;
-      if (diff !== 0) openConfirm("금액 차액 확인", "기준 금액(" + fmtWon(baseAbs) + ")과 선택한 " + pickedItems.length + "건 합계(" + fmtWon(selSum) + ") 사이에 차액 " + fmtWon(diff) + "이 있습니다.\n그래도 수동 매칭으로 연결할까요?", "차액 감안하고 연결", doCommit); else doCommit();
+      const baseAbs = Math.abs(base.amt), pickSum = pickedItems.reduce((s, x) => s + Math.abs(x.amt), 0), diff = baseAbs - pickSum;
+      const doSave = () => { state.manualPairs.push(isReturnMode ? { keysA, keysB, kind: "RETURN" } : { keysA, keysB }); saveWorkTemp(); $("manualMatchModal").classList.add("hidden"); runComparison(); showToast(pickedItems.length > 1 ? ("수동 매칭 (" + keysA.length + ":" + keysB.length + ")이 연결되었습니다.") : "수동 매칭이 연결되었습니다.", "success"); };
+      if (diff !== 0) openConfirm("금액 차액 확인", "기준 금액(" + fmtWon(baseAbs) + ")과 선택 합계(" + fmtWon(pickSum) + ", " + pickedItems.length + "건) 사이에 차액 " + fmtWon(diff) + "이 있습니다.\n그래도 수동 매칭을 연결할까요?", "차액 감안하고 연결", doSave); else doSave();
     }
+    function appendToManualMatch(pairIdx) {
+      const ctx = state.manualMatchCtx; if (!ctx || !state.result) return; const pair = state.manualPairs[pairIdx]; if (!pair) return;
+      const base = ctx.item, wantB = base.type === "ONLY_A" || base.type === "CAT_MISMATCH" || base.type === "CREDIT_A";
+      const keysA = Array.isArray(pair.keysA) ? [...pair.keysA] : (pair.keyA ? [pair.keyA] : []);
+      const keysB = Array.isArray(pair.keysB) ? [...pair.keysB] : (pair.keyB ? [pair.keyB] : []);
+      const addKey = wantB ? base.keyA : base.keyB; if (!addKey) return;
+      if (wantB) { if (!keysA.includes(addKey)) keysA.push(addKey); } else { if (!keysB.includes(addKey)) keysB.push(addKey); }
+      const mObj = state.result.matchedList.find((m) => m.stageCode === "MANUAL" && m.manualPairIdx === pairIdx);
+      const remain = mObj ? (wantB ? (Math.abs(mObj.amtB) - Math.abs(mObj.amt)) : (Math.abs(mObj.amt) - Math.abs(mObj.amtB))) : 0, afterDiff = remain - Math.abs(base.amt);
+      const doAppend = () => { state.manualPairs[pairIdx] = pair.kind === "RETURN" ? { keysA, keysB, kind: "RETURN" } : { keysA, keysB }; saveWorkTemp(); $("manualMatchModal").classList.add("hidden"); runComparison(); showToast("기존 수동 매칭 (" + keysA.length + ":" + keysB.length + ")에 추가되었습니다.", "success"); };
+      if (afterDiff !== 0 && Math.abs(afterDiff) > Math.abs(remain)) openConfirm("금액 초과 확인", "이 건(" + fmtWon(Math.abs(base.amt)) + ")을 추가하면 그룹 차액이 " + fmtWon(afterDiff) + "이 됩니다.\n그래도 기존 수동 매칭에 추가할까요?", "추가 연결", doAppend); else doAppend();
+    }
+
 
 
 
@@ -2601,6 +2628,30 @@
       const doAppend = () => { state.manualPairs[pairIdx] = pair.kind === "RETURN" ? { keysA, keysB, kind: "RETURN" } : { keysA, keysB }; saveWorkTemp(); $("lookupModal").classList.add("hidden"); runComparison(); showToast("기존 수동 매칭 (" + keysA.length + ":" + keysB.length + ")에 추가되었습니다.", "success"); };
       if (afterDiff !== 0 && Math.abs(afterDiff) > Math.abs(remain)) openConfirm("금액 초과 확인", "이 건(" + fmtWon(Math.abs(base.amt)) + ")을 추가하면 그룹 차액이 " + fmtWon(afterDiff) + "이 됩니다.\n그래도 기존 수동 매칭에 추가할까요?", "추가 연결", doAppend); else doAppend();
     }
+    function openMatchDetailModal(matchKey) {
+      const res = state.result; if (!res || !matchKey) return;
+      const m = res.matchedList.find((x) => x.key === matchKey); if (!m) return;
+      const allIntMap = new Map([...res.debitsA, ...res.creditsA].map((x) => [x.key, x]));
+      const allExtMap = new Map([...res.listB, ...res.returnsB, ...res.zeroListB].map((x) => [x.key, x]));
+      const keysA = Array.isArray(m.keysA) && m.keysA.length ? m.keysA : (m.keyA ? [m.keyA] : []);
+      const keysB = Array.isArray(m.keysB) && m.keysB.length ? m.keysB : (m.keyB ? [m.keyB] : []);
+      const intItems = keysA.map((k) => allIntMap.get(k)).filter(Boolean);
+      const creditItem3 = m.keyC ? allIntMap.get(m.keyC) : null;
+      const extItems = m.isInternalOffset ? [] : keysB.map((k) => allExtMap.get(k)).filter(Boolean);
+      const offsetCredit = m.isInternalOffset ? allIntMap.get(m.keyB) : null;
+      const renderIntCardRow = (x, badgeTxt, amtSign) => "<div class=\"flex items-start justify-between gap-3 p-2.5 rounded-lg bg-white border border-blue-100\"><div class=\"min-w-0 space-y-0.5\"><div class=\"flex items-center gap-1.5 flex-wrap\"><span class=\"px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold\">" + badgeTxt + "</span><span class=\"tabular-nums text-slate-600 font-semibold\">" + escapeHtml(x.date || "-") + "</span><span class=\"font-bold text-slate-900\">" + escapeHtml(x.catA || "-") + "</span>" + renderVoucherCopyBtn(x.voucher) + "</div><div class=\"text-slate-700 break-words\">" + escapeHtml(x.desc || "-") + "</div></div><div class=\"text-right whitespace-nowrap tabular-nums font-extrabold " + (amtSign < 0 ? "text-purple-700" : "text-slate-900") + "\">" + fmtWon(amtSign < 0 ? -Math.abs(x.amt) : x.amt) + "</div></div>";
+      const intRowsHtml = intItems.map((x) => renderIntCardRow(x, x.key.startsWith("A_C_") ? "대변" : "차변", x.key.startsWith("A_C_") ? -1 : 1)).join("") + (creditItem3 ? renderIntCardRow(creditItem3, "반납 대변", -1) : "") + (offsetCredit ? renderIntCardRow(offsetCredit, "상쇄 대변", -1) : "");
+      const extRowsHtml = extItems.map((x) => "<div class=\"flex items-start justify-between gap-3 p-2.5 rounded-lg bg-white border border-emerald-100\"><div class=\"min-w-0 space-y-0.5\"><div class=\"flex items-center gap-1.5 flex-wrap\"><span class=\"px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold\">외부</span>" + renderDateCopyBtn(x.date, "이체", true) + (x.regDate ? renderDateCopyBtn(x.regDate, "등록", true) : "") + "<span class=\"font-bold text-slate-900\">" + escapeHtml(x.catB || "-") + "</span>" + (x.status ? ("<span class=\"text-[10px] text-slate-400\">(" + escapeHtml(x.status) + ")</span>") : "") + "</div><div class=\"text-slate-700 break-words\">" + escapeHtml(x.desc || "-") + "</div></div><div class=\"text-right whitespace-nowrap tabular-nums font-extrabold text-emerald-800\"><div>" + fmtWon(x.amt) + "</div>" + (x.restoreAmt > 0 ? ("<div class=\"mt-0.5\"><span class=\"px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold\">복원 " + fmtWon(x.restoreAmt) + "</span></div>") : "") + "</div></div>").join("");
+      const diffAmt = m.isInternalOffset ? 0 : ((m.amt || 0) - (m.amtB || 0));
+      const gap = m.isInternalOffset ? 0 : getMinDateGap({ date: m.date }, { date: m.dateB, regDate: m.regDateB });
+      const summaryBar = m.isInternalOffset
+        ? "<div class=\"rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-slate-700 font-bold\"><span>내부 차변 ↔ 대변 자체 상쇄 완료</span><span class=\"tabular-nums\">상쇄액 " + fmtWon(m.amt) + "</span></div>"
+        : "<div class=\"rounded-xl " + (diffAmt === 0 ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900") + " border px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap tabular-nums font-bold\"><div class=\"flex items-center gap-3 flex-wrap\"><span>내부 합계 " + fmtWon(m.amt) + "</span><span class=\"text-slate-300\">|</span><span>외부 합계 " + fmtWon(m.amtB) + "</span>" + (gap !== 9999 && gap >= 30 ? ("<span class=\"px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]\">" + gap + "일 시차</span>") : "") + "</div><div>" + (diffAmt === 0 ? "✔ 금액 일치" : ("차액 " + fmtWon(diffAmt))) + "</div></div>";
+      if ($("matchDetailStageBadge")) $("matchDetailStageBadge").textContent = m.stage || "매칭 완료";
+      if ($("matchDetailBody")) $("matchDetailBody").innerHTML = summaryBar + "<div class=\"rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2\"><div class=\"text-[11px] font-extrabold text-blue-900\">A. 내부 각계정원장 (" + (intItems.length + (creditItem3 ? 1 : 0) + (offsetCredit ? 1 : 0)) + "건)</div>" + (intRowsHtml || "<div class=\"text-slate-400\">내역 없음</div>") + "</div>" + (m.isInternalOffset ? "" : ("<div class=\"rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2\"><div class=\"text-[11px] font-extrabold text-emerald-900\">B. 외부 연구비 시스템 (" + extItems.length + "건)</div>" + (extRowsHtml || "<div class=\"text-slate-400\">내역 없음</div>") + "</div>"));
+      const undoBtn = $("btnUndoFromMatchDetail"); if (undoBtn) undoBtn.dataset.matchKey = m.key;
+      $("matchDetailModal")?.classList.remove("hidden");
+    }
     function renderLookupModal() {
       const ctx = state.lookupCtx; if (!ctx) return;
       $("btnLookup30").className = ctx.days30 ? "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white" : "px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700";
@@ -2608,18 +2659,21 @@
       const arr = (col) => ctx.sortCol === col ? (ctx.sortDir === "asc" ? " ▲" : " ▼") : "";
       const rows = getLookupRows(ctx.days30), thead = $("lookupThead"), tbody = $("lookupTbody"), base = ctx.item;
       const emptyHint = ctx.days30 ? "조건에 맞는 내역이 없습니다. ('전체 기간'을 눌러 더 넓게 조회해 보세요.)" : "조건에 맞는 내역이 없습니다.";
-      const manualGroups = (state.result?.matchedList || []).filter((m) => m.stageCode === "MANUAL" && m.manualPairIdx != null);
+      const matchedList = state.result?.matchedList || [], manualGroups = matchedList.filter((m) => m.stageCode === "MANUAL" && m.manualPairIdx != null);
+      const findMatchByB = (keyB) => matchedList.find((m) => !m.isInternalOffset && ((Array.isArray(m.keysB) && m.keysB.includes(keyB)) || m.keyB === keyB));
+      const findMatchByA = (keyA) => matchedList.find((m) => (Array.isArray(m.keysA) && m.keysA.includes(keyA)) || m.keyA === keyA);
       if (ctx.mode === "EXT") {
         const baseNorm = normCat((base.type === "CAT_MISMATCH" ? state.activeCatMap[base.catA] : (base.catB || state.activeCatMap[base.catA])) || ""), isRet = base.type === "CREDIT_A";
         thead.innerHTML = "<tr><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"date\">이체 / 등록일자" + arr("date") + "</th><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"catB\">외부 항목" + arr("catB") + "</th><th class=\"px-3 py-2 text-left\">적요/품목</th><th class=\"px-3 py-2 text-right sortable\" data-lookup-sort=\"amt\">집행금액" + arr("amt") + "</th><th class=\"px-3 py-2 text-right sortable\" data-lookup-sort=\"restoreAmt\">복원공급금액" + arr("restoreAmt") + "</th><th class=\"px-3 py-2 text-center\">매칭 / 상태</th><th class=\"px-3 py-2 text-center\">조치</th></tr>";
         tbody.innerHTML = rows.length ? rows.map((r) => {
           const isLn = Boolean(baseNorm && normCat(r.catB) === baseNorm), lnBadge = isLn ? "<span class=\"ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold\">연결</span>" : "";
           const dHtml = "<div>" + renderDateCopyBtn(r.date) + "</div>" + (r.regDate ? ("<div class=\"mt-0.5\">" + renderDateCopyBtn(r.regDate, "등록", true) + "</div>") : "");
-          const stBadge = r.isExcluded ? "<span class=\"px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold\">취소·0원</span>" : (r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭됨</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>");
+          const matchedObj = r.matched ? findMatchByB(r.key) : null;
+          const stBadge = r.isExcluded ? "<span class=\"px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold\">취소·0원</span>" : (matchedObj ? "<button type=\"button\" data-view-match=\"" + escapeHtml(matchedObj.key) + "\" class=\"px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer transition\" title=\"클릭하여 매칭된 상세 내역 보기\">매칭됨 🔍</button>" : (r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭됨</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>"));
           const stSub = r.status ? ("<div class=\"text-[10px] text-slate-400 mt-0.5\">" + escapeHtml(r.status) + "</div>") : "";
           const grpM = r.matched ? manualGroups.find((m) => Boolean(m.isReturn) === isRet && (m.keysB || [m.keyB]).includes(r.key)) : null;
           const canQuick = !r.matched && !r.isExcluded && ((isRet && r.amt < 0) || ((base.type === "ONLY_A" || base.type === "CAT_MISMATCH") && r.amt > 0));
-          const actHtml = grpM ? ("<button type=\"button\" data-lookup-append=\"" + grpM.manualPairIdx + "\" class=\"px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap\">+ 추가</button>") : (canQuick ? ("<button type=\"button\" data-lookup-match=\"" + escapeHtml(r.key) + "\" class=\"px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap\">" + (isRet ? "반납 매칭" : "바로 매칭") + "</button>") : "<span class=\"text-slate-300\">-</span>");
+          const actHtml = grpM ? ("<button type=\"button\" data-lookup-append=\"" + grpM.manualPairIdx + "\" class=\"px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap\">+ 추가</button>") : (canQuick ? ("<button type=\"button\" data-lookup-match=\"" + escapeHtml(r.key) + "\" class=\"px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap\">" + (isRet ? "반납 매칭" : "바로 매칭") + "</button>") : (matchedObj ? ("<button type=\"button\" data-view-match=\"" + escapeHtml(matchedObj.key) + "\" class=\"px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold whitespace-nowrap\">매칭 보기</button>") : "<span class=\"text-slate-300\">-</span>"));
           const rowCls = r.restoreAmt === Math.abs(base.amt) ? "bg-rose-50/70" : (grpM ? "bg-indigo-50/40 hover:bg-indigo-50/70" : (isLn && !r.matched && !r.isExcluded ? "bg-blue-50/30 hover:bg-blue-50/60" : "hover:bg-slate-50"));
           return "<tr class=\"" + rowCls + "\"><td class=\"px-3 py-2 whitespace-nowrap tabular-nums\">" + dHtml + "</td><td class=\"px-3 py-2 whitespace-nowrap font-bold\">" + escapeHtml(r.catB) + lnBadge + "</td><td class=\"px-3 py-2\">" + escapeHtml(r.desc) + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold\">" + fmtWon(r.amt) + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-extrabold " + (r.restoreAmt > 0 ? "text-rose-600" : "text-slate-300") + "\">" + fmtWon(r.restoreAmt) + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\"><div>" + stBadge + "</div>" + stSub + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\">" + actHtml + "</td></tr>";
         }).join("") : "<tr><td colspan=\"7\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyHint + "</td></tr>";
@@ -2628,17 +2682,19 @@
         thead.innerHTML = "<tr><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"date\">발의일자" + arr("date") + "</th><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"catA\">세세세목" + arr("catA") + "</th><th class=\"px-3 py-2 text-left\">적요 / 결의번호</th><th class=\"px-3 py-2 text-right sortable\" data-lookup-sort=\"amt\">차변금액" + arr("amt") + "</th><th class=\"px-3 py-2 text-center\">매칭 상태</th><th class=\"px-3 py-2 text-center\">조치</th></tr>";
         tbody.innerHTML = rows.length ? rows.map((r) => {
           const isLn = Boolean(baseNorm && normCat(state.activeCatMap[r.catA] || r.catA) === baseNorm), lnBadge = isLn ? "<span class=\"ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold\">연결</span>" : "";
-          const vHtml = renderVoucherCopyBtn(r.voucher), stBadge = r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭됨</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>";
+          const vHtml = renderVoucherCopyBtn(r.voucher), matchedObj = r.matched ? findMatchByA(r.key) : null;
+          const stBadge = matchedObj ? "<button type=\"button\" data-view-match=\"" + escapeHtml(matchedObj.key) + "\" class=\"px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer transition\" title=\"클릭하여 매칭된 상세 내역 보기\">매칭됨 🔍</button>" : (r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭됨</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>");
           const grpM = r.matched ? manualGroups.find((m) => !m.isReturn && (m.keysA || [m.keyA]).includes(r.key)) : null;
-          const actHtml = grpM ? ("<button type=\"button\" data-lookup-append=\"" + grpM.manualPairIdx + "\" class=\"px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap\">+ 추가</button>") : (!r.matched ? ("<button type=\"button\" data-lookup-match=\"" + escapeHtml(r.key) + "\" class=\"px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap\">바로 매칭</button>") : "<span class=\"text-slate-300\">-</span>");
+          const actHtml = grpM ? ("<button type=\"button\" data-lookup-append=\"" + grpM.manualPairIdx + "\" class=\"px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap\">+ 추가</button>") : (!r.matched ? ("<button type=\"button\" data-lookup-match=\"" + escapeHtml(r.key) + "\" class=\"px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold whitespace-nowrap\">바로 매칭</button>") : (matchedObj ? ("<button type=\"button\" data-view-match=\"" + escapeHtml(matchedObj.key) + "\" class=\"px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold whitespace-nowrap\">매칭 보기</button>") : "<span class=\"text-slate-300\">-</span>"));
           const rowCls = grpM ? "bg-indigo-50/40 hover:bg-indigo-50/70" : (isLn && !r.matched ? "bg-blue-50/30 hover:bg-blue-50/60" : "hover:bg-slate-50");
           return "<tr class=\"" + rowCls + "\"><td class=\"px-3 py-2 whitespace-nowrap tabular-nums\">" + escapeHtml(r.date || "-") + "</td><td class=\"px-3 py-2 whitespace-nowrap font-bold\">" + escapeHtml(r.catA) + lnBadge + "</td><td class=\"px-3 py-2\">" + escapeHtml(r.desc) + vHtml + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold\">" + fmtWon(r.amt) + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\">" + stBadge + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\">" + actHtml + "</td></tr>";
         }).join("") : "<tr><td colspan=\"6\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyHint + "</td></tr>";
       } else {
         thead.innerHTML = "<tr><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"date\">발의일자" + arr("date") + "</th><th class=\"px-3 py-2 text-left sortable\" data-lookup-sort=\"catA\">세세세목" + arr("catA") + "</th><th class=\"px-3 py-2 text-left\">적요 / 결의번호</th><th class=\"px-3 py-2 text-right sortable\" data-lookup-sort=\"amt\">차변금액" + arr("amt") + "</th><th class=\"px-3 py-2 text-center\">매칭 상태</th></tr>";
-        tbody.innerHTML = rows.length ? rows.map((r) => "<tr class=\"hover:bg-slate-50\"><td class=\"px-3 py-2 whitespace-nowrap tabular-nums\">" + escapeHtml(r.date || "-") + "</td><td class=\"px-3 py-2 whitespace-nowrap font-bold\">" + escapeHtml(r.catA) + "</td><td class=\"px-3 py-2\">" + escapeHtml(r.desc) + renderVoucherCopyBtn(r.voucher) + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold\">" + fmtWon(r.amt) + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\">" + (r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭 완료</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>") + "</td></tr>").join("") : "<tr><td colspan=\"5\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyHint + "</td></tr>";
+        tbody.innerHTML = rows.length ? rows.map((r) => { const matchedObj = r.matched ? findMatchByA(r.key) : null; const stBtn = matchedObj ? ("<button type=\"button\" data-view-match=\"" + escapeHtml(matchedObj.key) + "\" class=\"px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold cursor-pointer transition\" title=\"클릭하여 매칭된 상세 내역 보기\">매칭 완료 🔍</button>") : (r.matched ? "<span class=\"px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold\">매칭 완료</span>" : "<span class=\"px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold\">미매칭</span>"); return "<tr class=\"hover:bg-slate-50\"><td class=\"px-3 py-2 whitespace-nowrap tabular-nums\">" + escapeHtml(r.date || "-") + "</td><td class=\"px-3 py-2 whitespace-nowrap font-bold\">" + escapeHtml(r.catA) + "</td><td class=\"px-3 py-2\">" + escapeHtml(r.desc) + renderVoucherCopyBtn(r.voucher) + "</td><td class=\"px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold\">" + fmtWon(r.amt) + "</td><td class=\"px-3 py-2 text-center whitespace-nowrap\">" + stBtn + "</td></tr>"; }).join("") : "<tr><td colspan=\"5\" class=\"px-3 py-8 text-center text-slate-400\">" + emptyHint + "</td></tr>";
       }
     }
+
 
 
 
@@ -2791,16 +2847,18 @@
       setHtml("summaryTbody", ""); setHtml("summaryTfoot", ""); setHtml("detailThead", ""); setHtml("detailTbody", ""); setHtml("catMapList", ""); setHtml("typeChipsBar", ""); setHtml("toastBox", ""); setTxt("catMapSummary", "");
       setTxt("manualMatchBaseInfo", ""); setHtml("manualMatchThead", ""); setHtml("manualMatchTbody", ""); setHtml("manualMatchCatFilter", "<option value=\"ALL\">전체 비목</option>"); setTxt("manualMatchHint", "체크박스로 여러 건(1:N·N:1)을 선택해 일괄 매칭하거나, [선택]·[+ 추가]로 즉시 연결할 수 있습니다."); setTxt("manualMatchSumInfo", "여러 건을 묶어 매칭하려면 왼쪽 체크박스를 선택하세요.");
       setTxt("lookupModalSub", ""); setHtml("lookupThead", ""); setHtml("lookupTbody", ""); setHtml("lookupCatFilter", "<option value=\"ALL\">전체 비목</option>"); setHtml("unmappedList", "");
+      setTxt("matchDetailStageBadge", ""); setHtml("matchDetailBody", "");
       setTxt("activeFilterText", ""); setTxt("activePeriodText", ""); setTxt("tabCheckCount", "0"); setTxt("tabMatchCount", "0"); setTxt("tabZeroCount", "0"); setTxt("btnToggleSettings", "⚙ 세부 설정 펼치기"); setTxt("btnRunCompare", "▶ 대조 실행");
       ["colA_date","colA_cat","colA_desc","colA_debit","colA_credit","colA_voucher","colB_date","colB_regDate","colB_cat","colB_desc","colB_amt","colB_status","colB_restore"].forEach((id) => setHtml(id, ""));
       ["detailSearchInput","optDateFrom","optDateTo","catMapSearch","manualMatchSearch","lookupSearchInput"].forEach((id) => { const el = cloned.querySelector("#" + id); if (el) el.setAttribute("value", ""); });
       ["optDiffCatsOnly","optUncheckedCatsOnly","optZeroRestoreOnly","optManualLinkedOnly","optManualDays30","optLookupLinkedOnly","optLookupUnmatchedOnly","chkManualSelectAll"].forEach((id) => cloned.querySelector("#" + id)?.removeAttribute("checked"));
       cloned.querySelector("#uploadExpanded")?.classList.remove("hidden"); cloned.querySelector("#bulkCheckGroup")?.classList.remove("hidden");
-      ["uploadCollapsedBar","resultSection","unmappedBadge","settingsPanel","typeChipsBar","activeFilterPill","activePeriodBadge","zeroRestoreOnlyWrap","btnClearManualSel","unmappedModal","manualMatchModal","lookupModal","manualModal","updateModal","addPresetModal","confirmModal"].forEach((id) => cloned.querySelector("#" + id)?.classList.add("hidden"));
+      ["uploadCollapsedBar","resultSection","unmappedBadge","settingsPanel","typeChipsBar","activeFilterPill","activePeriodBadge","zeroRestoreOnlyWrap","btnClearManualSel","unmappedModal","manualMatchModal","lookupModal","matchDetailModal","manualModal","updateModal","addPresetModal","confirmModal"].forEach((id) => cloned.querySelector("#" + id)?.classList.add("hidden"));
       cloned.querySelector("#btnRunCompare")?.setAttribute("disabled", "disabled"); cloned.querySelector("#btnApplyManualMulti")?.setAttribute("disabled", "disabled");
       const blob = new Blob(["<!DOCTYPE html>\n" + cloned.outerHTML], { type: "text/html;charset=utf-8" });
       triggerDownload(blob, "연구비_집행내역_점검_v" + APP_VERSION + ".html"); showToast("연구비_집행내역_점검_v" + APP_VERSION + ".html 저장 완료", "success");
     }
+
 
 
 
@@ -3210,6 +3268,7 @@ $('detailTbody')?.addEventListener('change', (e) => { const memoEl = e.target.cl
 
 
 
+
       $('detailTbody')?.addEventListener('click', (e) => {
         const actBtn = e.target.closest('[data-action]'); if (!actBtn || !state.result) return;
         const act = actBtn.dataset.action, key = actBtn.dataset.key;
@@ -3230,6 +3289,7 @@ $('detailTbody')?.addEventListener('change', (e) => { const memoEl = e.target.cl
       });
 
 
+
       $('manualMatchSearch')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && state.manualMatchCtx) { e.preventDefault(); state.manualMatchCtx.searchQuery = e.target.value; renderManualMatchCandidates(); } });
 $('manualMatchCatFilter')?.addEventListener('change', (e) => { if (!state.manualMatchCtx) return; state.manualMatchCtx.catFilter = e.target.value || 'ALL'; if (state.manualMatchCtx.catFilter !== 'ALL') { state.manualMatchCtx.linkedOnly = false; if ($('optManualLinkedOnly')) $('optManualLinkedOnly').checked = false; } renderManualMatchCandidates(); });
 $('optManualLinkedOnly')?.addEventListener('change', (e) => { if (!state.manualMatchCtx) return; state.manualMatchCtx.linkedOnly = !!e.target.checked; if (state.manualMatchCtx.linkedOnly) { state.manualMatchCtx.catFilter = 'ALL'; if ($('manualMatchCatFilter')) $('manualMatchCatFilter').value = 'ALL'; } renderManualMatchCandidates(); });
@@ -3245,6 +3305,7 @@ $('btnApplyManualMulti')?.addEventListener('click', () => { const ctx = state.ma
 
 
 
+
       $('btnLookup30')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = true; renderLookupModal(); } });
 $('btnLookupAll')?.addEventListener('click', () => { if (state.lookupCtx) { state.lookupCtx.days30 = false; renderLookupModal(); } });
 $('lookupSearchInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && state.lookupCtx) { e.preventDefault(); state.lookupCtx.searchQuery = e.target.value; renderLookupModal(); } });
@@ -3252,7 +3313,9 @@ $('lookupCatFilter')?.addEventListener('change', (e) => { if (!state.lookupCtx) 
 $('optLookupLinkedOnly')?.addEventListener('change', (e) => { if (!state.lookupCtx) return; state.lookupCtx.linkedOnly = !!e.target.checked; if (state.lookupCtx.linkedOnly) { state.lookupCtx.catFilter = 'ALL'; if ($('lookupCatFilter')) $('lookupCatFilter').value = 'ALL'; } renderLookupModal(); });
 $('optLookupUnmatchedOnly')?.addEventListener('change', (e) => { if (!state.lookupCtx) return; state.lookupCtx.unmatchedOnly = !!e.target.checked; renderLookupModal(); });
 $('lookupThead')?.addEventListener('click', (e) => { const th = e.target.closest('[data-lookup-sort]'); if (!th || !state.lookupCtx) return; const col = th.dataset.lookupSort; if (state.lookupCtx.sortCol === col) state.lookupCtx.sortDir = state.lookupCtx.sortDir === 'asc' ? 'desc' : 'asc'; else { state.lookupCtx.sortCol = col; state.lookupCtx.sortDir = 'asc'; } renderLookupModal(); });
-$('lookupTbody')?.addEventListener('click', (e) => { const appBtn = e.target.closest('[data-lookup-append]'); if (appBtn && state.lookupCtx) { appendToManualMatchFromLookup(parseInt(appBtn.dataset.lookupAppend, 10)); return; } const btn = e.target.closest('[data-lookup-match]'); if (btn && state.lookupCtx) quickMatchFromLookup(btn.dataset.lookupMatch); });
+$('lookupTbody')?.addEventListener('click', (e) => { const viewBtn = e.target.closest('[data-view-match]'); if (viewBtn) { openMatchDetailModal(viewBtn.dataset.viewMatch); return; } const appBtn = e.target.closest('[data-lookup-append]'); if (appBtn && state.lookupCtx) { appendToManualMatchFromLookup(parseInt(appBtn.dataset.lookupAppend, 10)); return; } const btn = e.target.closest('[data-lookup-match]'); if (btn && state.lookupCtx) quickMatchFromLookup(btn.dataset.lookupMatch); });
+$('btnUndoFromMatchDetail')?.addEventListener('click', (e) => { const key = e.currentTarget.dataset.matchKey; if (!key || !state.result) return; const m = state.result.matchedList.find((x) => x.key === key); if (!m) return; const addUndone = (k) => { if (!state.undoneKeys.includes(k)) state.undoneKeys.push(k); }; if (m.stageCode === 'MANUAL') { const normSig = (p) => (Array.isArray(p.keysA) ? p.keysA : (p.keyA ? [p.keyA] : [])).join(',') + '=>' + (Array.isArray(p.keysB) ? p.keysB : (p.keyB ? [p.keyB] : [])).join(','); state.manualPairs = state.manualPairs.filter((p) => normSig(p) !== m.manualSig); } else if (m.stageCode === 'APPROVED') state.approvedCross = state.approvedCross.filter((p) => !(p.keyA === m.keyA && p.keyB === m.keyB)); else if (Array.isArray(m.keysA) && Array.isArray(m.keysB) && m.keysA.length && m.keysB.length) m.keysA.forEach((ka) => m.keysB.forEach((kb) => addUndone(ka + '|' + kb))); else if (m.keyA && m.keyB) addUndone(m.keyA + '|' + m.keyB); saveWorkTemp(); $('matchDetailModal')?.classList.add('hidden'); $('lookupModal')?.classList.add('hidden'); runComparison(); showToast('매칭이 해제되어 확인 필요 목록으로 복원되었습니다.', 'info'); });
+
 
 
 
@@ -3298,13 +3361,14 @@ $('btnConfirmSecondary')?.addEventListener('click', () => { $('confirmModal').cl
 document.querySelectorAll('[data-close-modal]').forEach((btn) => btn.addEventListener('click', () => $(btn.dataset.closeModal)?.classList.add('hidden')));
 document.querySelectorAll('[data-modal-backdrop]').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) b.classList.add('hidden'); }));
 document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { const cm = $('confirmModal'); if (cm && !cm.classList.contains('hidden')) { cm.classList.add('hidden'); return; } document.querySelectorAll('[data-modal-backdrop]').forEach((m) => m.classList.add('hidden')); }
+        if (e.key === 'Escape') { const cm = $('confirmModal'); if (cm && !cm.classList.contains('hidden')) { cm.classList.add('hidden'); return; } const md = $('matchDetailModal'); if (md && !md.classList.contains('hidden')) { md.classList.add('hidden'); return; } document.querySelectorAll('[data-modal-backdrop]').forEach((m) => m.classList.add('hidden')); }
         else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
           if ($('manualMatchModal') && !$('manualMatchModal').classList.contains('hidden')) { e.preventDefault(); $('manualMatchSearch')?.focus(); $('manualMatchSearch')?.select(); return; }
           if ($('lookupModal') && !$('lookupModal').classList.contains('hidden')) { e.preventDefault(); $('lookupSearchInput')?.focus(); $('lookupSearchInput')?.select(); return; }
           if (state.result && !$('resultSection')?.classList.contains('hidden')) { e.preventDefault(); $('detailSearchInput')?.focus(); $('detailSearchInput')?.select(); }
         }
       });
+
 
 
 
