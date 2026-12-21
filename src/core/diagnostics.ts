@@ -350,7 +350,7 @@ export function attachDiagnostics(input: DiagnosticsInput): void {
   detectPeriodOrFar(ctx, checkList, dateFrom, dateTo);
 }
 
-/** P2-6: 이중 기표(중복 결제) 의심 경량 탐지 (인건비·수당 제외 · 출장비 '외 N명' 정상 인원수 허용) */
+/** P2-6: 이중 기표(중복 결제) 의심 경량 탐지 (인건비·수당 제외 · 출장비 '외 N명' 허용 · 발의번호 구분) */
 export function attachDuplicateWarnings(
   debitsA: InternalItem[],
   listB: ExternalItem[],
@@ -363,8 +363,10 @@ export function attachDuplicateWarnings(
 
   for (const a of debitsA) {
     const cleanDesc = a.desc.replace(/\s+/g, '').toLowerCase();
+    const voucherKey = a.voucher.trim().toLowerCase();
     if (!a.date || cleanDesc.length < 2 || DUPLICATE_EXEMPT_CAT_RE.test(a.catA)) continue;
-    const sig = `A|${a.date}|${a.catA}|${a.amt}|${cleanDesc}`;
+    // 발의번호가 다르면 별도 건으로 취급 (둘 다 비어 있을 때만 동일 발의번호로 간주)
+    const sig = `A|${a.date}|${a.catA}|${a.amt}|${cleanDesc}|${voucherKey}`;
     keyToSigA.set(a.key, sig);
     sigCountA.set(sig, (sigCountA.get(sig) || 0) + 1);
     if (!sigLimitA.has(sig)) sigLimitA.set(sig, getExpectedDuplicateLimit(a.catA, a.desc));
