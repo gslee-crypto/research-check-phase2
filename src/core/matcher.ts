@@ -6,6 +6,8 @@ import {
   descPrefixMatch, diffDays, fmtWon, getMinDateGap, hasConflictingEmbeddedDates,
   hasConflictingNames, isSummaryRow, normalizeDate, normCat, parseAmount
 } from '../utils/format';
+import { attachMatchConfidences } from './confidence';
+import { attachDiagnostics, attachDuplicateWarnings } from './diagnostics';
 import { buildSummaryGroups, type ExtCatStat, type InternalCatStat } from './summary';
 
 export interface CompareInput {
@@ -22,6 +24,106 @@ export interface CompareInput {
   manualPairs: ManualPair[];
   approvedCross: ApprovedCrossPair[];
   undoneKeys: string[];
+}
+
+/**
+ * P2-4: 동일 금액 경합 버킷 전역 최적 매칭 (최대 매칭 건수 우선 → 총 유사도 점수 최대화)
+ * - N <= 10 소규모 경합은 정확 최적 배정(Branch & Bound)
+ * - N > 10 대규모 경합은 강제 유일 후보 우선 후 전역 점수 내림차순 배정
+ */
+export function solveOptimalBipartite<A, B>(
+  itemsA: A[],
+  itemsB: B[],
+  scoreFn: (a: A, b: B) => number
+): Array<{ a: A; b: B; score: number }> {
+  const n = itemsA.length;
+  const m = itemsB.length;
+  if (!n || !m) return [];
+
+  if (n === 1) {
+    let bestJ = -1;
+    let bestS = -1;
+    for (let j = 0; j < m; j++) {
+      const s = scoreFn(itemsA[0], itemsB[j]);
+      if (s > bestS) { bestS = s; bestJ = j; }
+    }
+    return bestJ >= 0 ? [{ a: itemsA[0], b: itemsB[bestJ], score: bestS }] : [];
+  }
+
+  const adj: Array<Array<{ j: number; score: number }>> = Array.from({ length: n }, () => []);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < m; j++) {
+      const s = scoreFn(itemsA[i], itemsB[j]);
+      if (s >= 0) adj[i].push({ j, score: s });
+    }
+    adj[i].sort((x, y) => y.score - x.score);
+  }
+
+  if (n <= 10 && m <= 10) {
+    const order = Array.from({ length: n }, (_, i) => i).sort((x, y) => adj[x].length - adj[y].length);
+    const maxEdgePerRow = order.map((i) => (adj[i].length ? adj[i][0].score : 0));
+    const suffixMaxCount = new Array<number>(n + 1).fill(0);
+    const suffixMaxScore = new Array<number>(n + 1).fill(0);
+    for (let k = n - 1; k >= 0; k--) {
+      const hasEdge = adj[order[k]].length > 0 ? 1 : 0;
+      suffixMaxCount[k] = suffixMaxCount[k + 1] + hasEdge;
+      suffixMaxScore[k] = suffixMaxScore[k + 1] + maxEdgePerRow[k];
+    }
+
+    const usedB = new Uint8Array(m);
+    let bestCount = 0;
+    let bestScore = -1;
+    let bestAssign: Array<{ i: number; j: number; score: number }> = [];
+    const curAssign: Array<{ i: number; j: number; score: number }> = [];
+    let steps = 0;
+
+    const dfs = (pos: number, count: number, totalScore: number) => {
+      if (++steps > 8000) return;
+      if (count + suffixMaxCount[pos] < bestCount) return;
+      if (count + suffixMaxCount[pos] === bestCount && totalScore + suffixMaxScore[pos] <= bestScore) return;
+
+      if (pos === n) {
+        if (count > bestCount || (count === bestCount && totalScore > bestScore)) {
+          bestCount = count;
+          bestScore = totalScore;
+          bestAssign = [...curAssign];
+        }
+        return;
+      }
+
+      const i = order[pos];
+      for (const edge of adj[i]) {
+        if (usedB[edge.j]) continue;
+        usedB[edge.j] = 1;
+        curAssign.push({ i, j: edge.j, score: edge.score });
+        dfs(pos + 1, count + 1, totalScore + edge.score);
+        curAssign.pop();
+        usedB[edge.j] = 0;
+      }
+      dfs(pos + 1, count, totalScore);
+    };
+
+    dfs(0, 0, 0);
+    return bestAssign.map((p) => ({ a: itemsA[p.i], b: itemsB[p.j], score: p.score }));
+  }
+
+  // 대규모 버킷 폴백: 유일 후보 우선 + 전역 점수 내림차순 배정
+  const edges: Array<{ i: number; j: number; score: number }> = [];
+  for (let i = 0; i < n; i++) {
+    for (const e of adj[i]) edges.push({ i, j: e.j, score: e.score });
+  }
+  edges.sort((x, y) => y.score - x.score);
+  const usedA = new Uint8Array(n);
+  const usedB = new Uint8Array(m);
+  const picked: Array<{ a: A; b: B; score: number }> = [];
+
+  for (const e of edges) {
+    if (usedA[e.i] || usedB[e.j]) continue;
+    usedA[e.i] = 1;
+    usedB[e.j] = 1;
+    picked.push({ a: itemsA[e.i], b: itemsB[e.j], score: e.score });
+  }
+  return picked;
 }
 
 export function findSubsetSum<T extends { amt: number }>(pool: T[], target: number, maxItems = 4): T[] | null {
@@ -48,10 +150,13 @@ function buildSearchHay(item: Record<string, unknown>): string {
   const amtB = item.amtB != null ? Number(item.amtB) : null;
   const rA = Number(item.restoreAmt || 0);
   const rB = Number(item.restoreAmtB || 0);
+  const diagTxt = Array.isArray(item.diagnostics)
+    ? (item.diagnostics as Array<{ label?: string; detail?: string }>).map((d) => `${d.label || ''} ${d.detail || ''}`).join(' ')
+    : '';
   return [
     item.date, item.dateB, item.regDate, item.regDateB, item.catA, item.catB,
     item.desc, item.descA, item.descB, item.descATitle, item.descBTitle,
-    item.voucher, item.status, item.stage,
+    item.voucher, item.status, item.stage, diagTxt,
     String(amt || ''), fmtWon(amt),
     amtB != null ? `${amtB} ${fmtWon(amtB)}` : '',
     rA ? `${rA} ${fmtWon(rA)}` : '',
@@ -271,31 +376,38 @@ export function executeComparison(input: CompareInput): CompareResult {
     }
   }
 
-  // 2단계: 1:1 정밀 일치
-  const listBByAmt = new Map<number, ExternalItem[]>();
-  for (const b of listB) {
-    if (b.matched) continue;
-    const arr = listBByAmt.get(b.amt) || [];
-    arr.push(b);
-    listBByAmt.set(b.amt, arr);
-  }
+  // 2단계: 1:1 정밀 일치 (P2-4 전역 최적 매칭 적용)
+  const s2BucketsA = new Map<string, InternalItem[]>();
+  const s2BucketsB = new Map<string, ExternalItem[]>();
   for (const a of debitsA) {
     if (a.matched || !a.catNorm) continue;
-    let best: ExternalItem | null = null;
-    let bestScore = -1;
-    for (const b of listBByAmt.get(a.amt) || []) {
-      if (b.matched || b.catNorm !== a.catNorm || hasConflictingNames(a, b) || hasConflictingEmbeddedDates(a, b) || isUndone(a.key, b.key)) continue;
+    const k = `${a.catNorm}:${a.amt}`;
+    const arr = s2BucketsA.get(k) || [];
+    arr.push(a);
+    s2BucketsA.set(k, arr);
+  }
+  for (const b of listB) {
+    if (b.matched || !b.catNorm) continue;
+    const k = `${b.catNorm}:${b.amt}`;
+    const arr = s2BucketsB.get(k) || [];
+    arr.push(b);
+    s2BucketsB.set(k, arr);
+  }
+  for (const [bucketKey, bucketA] of s2BucketsA.entries()) {
+    const bucketB = s2BucketsB.get(bucketKey);
+    if (!bucketB || !bucketB.length) continue;
+    const pairs = solveOptimalBipartite(bucketA, bucketB, (a, b) => {
+      if (hasConflictingNames(a, b) || hasConflictingEmbeddedDates(a, b) || isUndone(a.key, b.key)) return -1;
       const descOk = descPrefixMatch(a.desc, b.desc, opts.prefixLen);
-      if (!descOk && !opts.looseDesc) continue;
-      const score = (descOk ? 5000 : 0) + Math.max(0, 2000 - getMinDateGap(a, b) * 10);
-      if (score > bestScore) { bestScore = score; best = b; }
-    }
-    if (best) {
-      a.matched = true; best.matched = true;
+      if (!descOk && !opts.looseDesc) return -1;
+      return (descOk ? 5000 : 0) + Math.max(0, 2000 - getMinDateGap(a, b) * 10);
+    });
+    for (const { a, b } of pairs) {
+      a.matched = true; b.matched = true;
       matchedList.push({
-        key: `M_S2_${a.key}_${best.key}`, stage: '2단계 · 1:1 정밀 일치', stageCode: 'STAGE2', isInternalOffset: false,
-        date: a.date, dateB: best.date, regDateB: best.regDate, catA: a.catA, catB: best.catB, groupKey: best.catB,
-        voucher: a.voucher, descA: a.desc, descB: best.desc, amt: a.amt, amtB: best.amt, restoreAmtB: best.restoreAmt || 0, keyA: a.key, keyB: best.key
+        key: `M_S2_${a.key}_${b.key}`, stage: '2단계 · 1:1 정밀 일치', stageCode: 'STAGE2', isInternalOffset: false,
+        date: a.date, dateB: b.date, regDateB: b.regDate, catA: a.catA, catB: b.catB, groupKey: b.catB,
+        voucher: a.voucher, descA: a.desc, descB: b.desc, amt: a.amt, amtB: b.amt, restoreAmtB: b.restoreAmt || 0, keyA: a.key, keyB: b.key
       });
     }
   }
@@ -432,34 +544,38 @@ export function executeComparison(input: CompareInput): CompareResult {
     }
   }
 
-  // 5단계: 비목 불일치 탐지 및 미매칭 분류
+  // 5단계: 비목 불일치 탐지 (P2-4 전역 최적 매칭 적용)
   const checkList: CheckItem[] = [];
-  const unBByAmt = new Map<number, ExternalItem[]>();
-  for (const b of listB) {
-    if (!b.matched) {
-      const arr = unBByAmt.get(b.amt) || [];
-      arr.push(b);
-      unBByAmt.set(b.amt, arr);
-    }
-  }
+  const s5BucketsA = new Map<number, InternalItem[]>();
+  const s5BucketsB = new Map<number, ExternalItem[]>();
   for (const a of debitsA) {
     if (a.matched) continue;
-    let best: ExternalItem | null = null;
-    let bestScore = -1;
-    for (const b of unBByAmt.get(a.amt) || []) {
-      if (b.matched || b.catNorm === a.catNorm || hasConflictingNames(a, b) || isUndone(a.key, b.key)) continue;
+    const arr = s5BucketsA.get(a.amt) || [];
+    arr.push(a);
+    s5BucketsA.set(a.amt, arr);
+  }
+  for (const b of listB) {
+    if (b.matched) continue;
+    const arr = s5BucketsB.get(b.amt) || [];
+    arr.push(b);
+    s5BucketsB.set(b.amt, arr);
+  }
+  for (const [amt, bucketA] of s5BucketsA.entries()) {
+    const bucketB = s5BucketsB.get(amt);
+    if (!bucketB || !bucketB.length) continue;
+    const pairs = solveOptimalBipartite(bucketA, bucketB, (a, b) => {
+      if (b.catNorm === a.catNorm || hasConflictingNames(a, b) || isUndone(a.key, b.key)) return -1;
       const gap = getMinDateGap(a, b);
       const descOk = descPrefixMatch(a.desc, b.desc, opts.prefixLen);
-      if (!descOk && gap > 45) continue;
-      const score = (descOk ? 5000 : 0) + Math.max(0, 2000 - gap * 10);
-      if (score > bestScore) { bestScore = score; best = b; }
-    }
-    if (best) {
-      a.matched = true; best.matched = true;
+      if (!descOk && gap > 45) return -1;
+      return (descOk ? 5000 : 0) + Math.max(0, 2000 - gap * 10);
+    });
+    for (const { a, b } of pairs) {
+      a.matched = true; b.matched = true;
       checkList.push({
-        key: `C_MIS_${a.key}_${best.key}`, type: 'CAT_MISMATCH', date: a.date, dateB: best.date, regDateB: best.regDate,
-        catA: a.catA, catB: best.catB, groupKey: a.catB || best.catB, voucher: a.voucher,
-        desc: a.desc, descB: best.desc, amt: a.amt, restoreAmt: best.restoreAmt || 0, keyA: a.key, keyB: best.key
+        key: `C_MIS_${a.key}_${b.key}`, type: 'CAT_MISMATCH', date: a.date, dateB: b.date, regDateB: b.regDate,
+        catA: a.catA, catB: b.catB, groupKey: a.catB || b.catB, voucher: a.voucher,
+        desc: a.desc, descB: b.desc, amt: a.amt, restoreAmt: b.restoreAmt || 0, keyA: a.key, keyB: b.key
       });
     }
   }
@@ -477,7 +593,12 @@ export function executeComparison(input: CompareInput): CompareResult {
     if (!ret.matched) checkList.push({ key: `C_RB_${ret.key}`, type: 'RETURN_B', date: ret.date || ret.regDate, dateB: ret.date, regDateB: ret.regDate, catA: '', catB: ret.catB, groupKey: ret.catB, voucher: '', desc: ret.desc, descB: ret.desc, amt: ret.amt, restoreAmt: ret.restoreAmt || 0, keyA: '', keyB: ret.key });
   }
 
-  // 전체 항목 검색 문자열 사전 캐시
+  // Phase 2: 확신도(P2-3) · 미매칭 원인 추론(P2-1) · 중복 결제 경량 탐지(P2-6)
+  attachMatchConfidences(matchedList, opts);
+  attachDiagnostics({ checkList, zeroListB, activeCatMap, dateFrom, dateTo, opts });
+  attachDuplicateWarnings(debitsA, listB, checkList, matchedList);
+
+  // 전체 항목 검색 문자열 사전 캐시 (추론 배지 텍스트 포함)
   const allToCache: Array<{ _searchHay?: string }> = [...checkList, ...matchedList, ...zeroListB, ...debitsA, ...creditsA, ...listB, ...returnsB];
   allToCache.forEach((x) => { x._searchHay = buildSearchHay(x as unknown as Record<string, unknown>); });
 

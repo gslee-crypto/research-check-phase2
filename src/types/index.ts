@@ -11,6 +11,32 @@ export interface ActiveColKeys { A: ColNamesA; B: ColNamesB; }
 export interface InternalItem { key: string; date: string; catA: string; catB: string; catNorm: string; desc: string; voucher: string; amt: number; matched: boolean; _searchHay?: string; }
 export interface ExternalItem { key: string; date: string; regDate: string; catB: string; catNorm: string; desc: string; amt: number; status: string; restoreAmt: number; isExcluded: boolean; matched: boolean; _searchHay?: string; }
 
+export type DiagnosticCode =
+  | 'ITEMIZED_BUNDLE'
+  | 'VAT_10'
+  | 'MINOR_DIFF'
+  | 'CANCELLED_EXT'
+  | 'REFUND_NEAR'
+  | 'PERIOD_OR_FAR';
+
+export interface DiagnosticHint {
+  code: DiagnosticCode;
+  label: string;
+  detail: string;
+  memoText: string;
+  actionType: 'MANUAL_MATCH' | 'LOOKUP_EXT' | 'LOOKUP_INT';
+  baseCheckKey?: string;
+  preselectKeys?: string[];
+}
+
+export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'REVIEW';
+
+export interface MatchConfidence {
+  score: number;
+  level: ConfidenceLevel;
+  reason: string;
+}
+
 export type StageCode = 'MANUAL' | 'APPROVED' | 'STAGE0' | 'STAGE1' | 'STAGE2' | 'STAGE3' | 'STAGE4';
 export interface MatchedItem {
   key: string; manualIdx?: number; isReturnManual?: boolean; stage: string; stageCode: StageCode;
@@ -18,14 +44,20 @@ export interface MatchedItem {
   catA: string; catsA?: string[]; catB: string; groupKey: string; voucher: string;
   descA: string; descATitle?: string; descB: string; descBTitle?: string;
   amt: number; amtB: number; restoreAmtB: number;
-  keyA: string; keyB: string; keyC?: string; keysA?: string[]; keysB?: string[]; _searchHay?: string;
+  keyA: string; keyB: string; keyC?: string; keysA?: string[]; keysB?: string[];
+  confidence?: MatchConfidence;
+  duplicateCount?: number;
+  _searchHay?: string;
 }
 
 export type CheckItemType = 'ONLY_A' | 'ONLY_B' | 'CAT_MISMATCH' | 'CREDIT_A' | 'RETURN_B';
 export interface CheckItem {
   key: string; type: CheckItemType; date: string; dateB: string; regDateB: string;
   catA: string; catB: string; groupKey: string; voucher: string;
-  desc: string; descB: string; amt: number; restoreAmt: number; keyA: string; keyB: string; _searchHay?: string;
+  desc: string; descB: string; amt: number; restoreAmt: number; keyA: string; keyB: string;
+  diagnostics?: DiagnosticHint[];
+  duplicateCount?: number;
+  _searchHay?: string;
 }
 
 export interface SummaryRow { catA: string; debit: number; credit: number; netA: number; isExternalOnly: boolean; }
@@ -54,6 +86,7 @@ export interface ManualMatchContext {
   item: CheckItem; wantB: boolean; linkedNorms: Set<string>; catFilter: string;
   linkedOnly: boolean; days30: boolean; searchQuery: string;
   sortCol: string; sortDir: 'asc' | 'desc'; selectedKeys: Set<string>;
+  recommendedKeys?: Set<string>;
 }
 export interface LookupContext {
   item: CheckItem; mode: LookupMode; days30: boolean; catFilter: string;

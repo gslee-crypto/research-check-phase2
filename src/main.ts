@@ -509,6 +509,32 @@ function initApp(): void {
     if (!actBtn || !state.result) return;
     const act = actBtn.dataset.action;
     const key = actBtn.dataset.key || '';
+
+    if (act === 'diag-apply') {
+      const item = state.result.checkList.find((x) => x.key === key);
+      const hint = item?.diagnostics?.[0];
+      if (!item || !hint) return;
+      if (hint.actionType === 'MANUAL_MATCH') {
+        const baseItem = (hint.baseCheckKey ? state.result.checkList.find((x) => x.key === hint.baseCheckKey) : null) || item;
+        openManualMatchModal(baseItem, hint.preselectKeys || []);
+      } else if (hint.actionType === 'LOOKUP_EXT') {
+        openLookupModal(item, 'EXT');
+      } else if (hint.actionType === 'LOOKUP_INT') {
+        openLookupModal(item, 'INT');
+      }
+      return;
+    }
+    if (act === 'diag-memo') {
+      const item = state.result.checkList.find((x) => x.key === key);
+      const hint = item?.diagnostics?.[0];
+      if (!item || !hint?.memoText) return;
+      state.reviews[item.key] = { checked: isChecked(item.key), memo: hint.memoText };
+      saveWorkTemp();
+      renderDetailTable(true);
+      showToast('추론 내용이 검토 메모에 입력되었습니다.', 'success');
+      return;
+    }
+
     if (act === 'approve-cross') {
       const item = state.result.checkList.find((x) => x.key === key);
       if (item && item.keyA && item.keyB) {

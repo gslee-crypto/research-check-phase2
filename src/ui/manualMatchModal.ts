@@ -5,7 +5,7 @@ import { $, escapeHtml, renderDateCopyBtn, renderVoucherCopyBtn, showToast } fro
 import { matchesSearch } from './detailTable';
 import { openConfirm } from './confirmModal';
 
-export function openManualMatchModal(item: CheckItem): void {
+export function openManualMatchModal(item: CheckItem, preselectKeys: string[] = []): void {
   const wantB = item.type === 'ONLY_A' || item.type === 'CAT_MISMATCH' || item.type === 'CREDIT_A';
   const linkedNorms = new Set<string>();
   if (wantB) {
@@ -15,13 +15,18 @@ export function openManualMatchModal(item: CheckItem): void {
     const bn = normCat(item.catB || '');
     state.catsA.forEach((cA) => { if (normCat(state.activeCatMap[cA] || '') === bn) linkedNorms.add(normCat(cA)); });
   }
+  const cleanPreselect = preselectKeys.filter((k) => k && k !== item.key);
   state.manualMatchCtx = {
     item, wantB, linkedNorms, catFilter: 'ALL', linkedOnly: false, days30: false,
-    searchQuery: '', sortCol: '', sortDir: 'asc', selectedKeys: new Set<string>()
+    searchQuery: '', sortCol: '', sortDir: 'asc',
+    selectedKeys: new Set<string>(cleanPreselect),
+    recommendedKeys: new Set<string>(cleanPreselect)
   };
 
   if ($('manualMatchTitle')) {
-    $('manualMatchTitle')!.textContent = item.type === 'CAT_MISMATCH' ? '다른 건 수동 매칭 선택' : '수동 매칭 대상 선택';
+    $('manualMatchTitle')!.textContent = cleanPreselect.length > 0
+      ? `추론 후보 수동 매칭 (${cleanPreselect.length}건 자동 선택)`
+      : (item.type === 'CAT_MISMATCH' ? '다른 건 수동 매칭 선택' : '수동 매칭 대상 선택');
   }
   const baseCopy = item.voucher
     ? renderVoucherCopyBtn(item.voucher)
@@ -57,6 +62,7 @@ export function renderManualMatchCandidates(): void {
 
   const getCandCat = (c: CheckItem) => (wantB ? (c.catB || c.catA || '') : (c.catA || c.catB || ''));
   const isLinked = (c: CheckItem) => ctx.linkedNorms.has(normCat(getCandCat(c)));
+  const isRec = (c: CheckItem) => Boolean(ctx.recommendedKeys?.has(c.key));
   const catCounts = new Map<string, number>();
   allCands.forEach((c) => { const k = getCandCat(c); catCounts.set(k, (catCounts.get(k) || 0) + 1); });
   const linkedCnt = allCands.filter(isLinked).length;
@@ -98,6 +104,9 @@ export function renderManualMatchCandidates(): void {
       if (ctx.sortCol === 'date') return String(a.date || '').localeCompare(String(b.date || '')) * dir;
       if (ctx.sortCol === 'cat') return getCandCat(a).localeCompare(getCandCat(b), 'ko') * dir;
     }
+    const ra = isRec(a) ? 0 : 1;
+    const rb = isRec(b) ? 0 : 1;
+    if (ra !== rb) return ra - rb;
     const la = isLinked(a) ? 0 : 1;
     const lb = isLinked(b) ? 0 : 1;
     if (la !== lb) return la - lb;
@@ -112,8 +121,12 @@ export function renderManualMatchCandidates(): void {
 
   const hintEl = $('manualMatchHint');
   if (hintEl) {
+    const recCount = ctx.recommendedKeys ? ctx.recommendedKeys.size : 0;
     const hasLarger = cands.some((c) => Math.abs(c.amt) > baseAbs);
-    if (hasLarger) {
+    if (recCount > 0) {
+      hintEl.textContent = `💡 원인 추론 후보 ${recCount}건이 최상단에 자동 선택되었습니다. 하단 합계와 차액을 확인한 뒤 [선택한 ${recCount}건 일괄 매칭] 버튼을 누르세요.`;
+      hintEl.classList.remove('hidden');
+    } else if (hasLarger) {
       hintEl.textContent = '💡 여러 건을 묶으려면 합계(1건) 쪽 행에서 [수동 매칭]을 눌러 여러 건을 체크하거나, 아래 기존 수동 매칭 그룹에 [+ 추가]하세요.';
       hintEl.classList.remove('hidden');
     } else {
@@ -131,13 +144,16 @@ export function renderManualMatchCandidates(): void {
 
   const rowsHtml = cands.map((c) => {
     const checked = ctx.selectedKeys.has(c.key);
+    const rec = isRec(c);
+    const recTag = rec ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-300 text-[10px] font-extrabold">💡 추론 후보</span>' : '';
     const linkedTag = isLinked(c) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">연결</span>' : '';
     const dateHtml = wantB
       ? `<div>${renderDateCopyBtn(c.dateB || c.date, '') || '-'}</div>${c.regDateB ? `<div class="mt-0.5">${renderDateCopyBtn(c.regDateB, '등록')}</div>` : ''}`
       : escapeHtml(c.date || '-');
     const voucherHtml = !wantB ? renderVoucherCopyBtn(c.voucher) : '';
     const restoreTag = wantB && c.restoreAmt > 0 ? `<div class="text-[10px] font-bold text-rose-600">복원 ${fmtWon(c.restoreAmt)}</div>` : '';
-    return `<tr class="${checked ? 'bg-blue-50/70' : 'hover:bg-blue-50/40'}"><td class="px-3 py-2 text-center"><input type="checkbox" data-mm-check="${escapeHtml(c.key)}" ${checked ? 'checked' : ''} class="rounded border-slate-300 text-blue-600 cursor-pointer"></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">${dateHtml}</td><td class="px-3 py-2 whitespace-nowrap font-semibold">${escapeHtml(getCandCat(c))}${linkedTag}</td><td class="px-3 py-2">${escapeHtml(wantB ? (c.descB || c.desc) : c.desc)}${voucherHtml}</td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ${Math.abs(c.amt) === baseAbs ? 'text-emerald-700' : 'text-slate-700'}"><div>${fmtWon(c.amt)}</div>${restoreTag}</td><td class="px-3 py-2 text-center"><button type="button" data-pick-one="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">선택</button></td></tr>`;
+    const rowCls = rec && checked ? 'bg-violet-50/70' : (checked ? 'bg-blue-50/70' : 'hover:bg-blue-50/40');
+    return `<tr class="${rowCls}"><td class="px-3 py-2 text-center"><input type="checkbox" data-mm-check="${escapeHtml(c.key)}" ${checked ? 'checked' : ''} class="rounded border-slate-300 text-blue-600 cursor-pointer"></td><td class="px-3 py-2 whitespace-nowrap tabular-nums">${dateHtml}</td><td class="px-3 py-2 whitespace-nowrap font-semibold">${escapeHtml(getCandCat(c))}${recTag}${linkedTag}</td><td class="px-3 py-2">${escapeHtml(wantB ? (c.descB || c.desc) : c.desc)}${voucherHtml}</td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ${Math.abs(c.amt) === baseAbs ? 'text-emerald-700' : 'text-slate-700'}"><div>${fmtWon(c.amt)}</div>${restoreTag}</td><td class="px-3 py-2 text-center"><button type="button" data-pick-one="${escapeHtml(c.key)}" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">선택</button></td></tr>`;
   });
 
   if (existingManuals.length) {

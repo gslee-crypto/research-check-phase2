@@ -5,6 +5,7 @@ interface VersionJsonData {
   version?: string;
   releaseDate?: string;
   pageUrl?: string;
+  standaloneUrl?: string;
   notes?: string[];
 }
 
@@ -33,7 +34,8 @@ export async function checkUpdate(silent = false): Promise<void> {
   try {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), 5000);
-    const resp = await fetch(`${VERSION_JSON_URL}?t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+    const targetUrl = isLocalFile ? `${PAGE_URL}version.json?t=${Date.now()}` : `${VERSION_JSON_URL}?t=${Date.now()}`;
+    const resp = await fetch(targetUrl, { signal: ctrl.signal, cache: 'no-store' });
     window.clearTimeout(timer);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = (await resp.json()) as VersionJsonData;
@@ -60,6 +62,7 @@ export async function checkUpdate(silent = false): Promise<void> {
         const link = $('btnOpenLatestPage') as HTMLAnchorElement | null;
         if (link) {
           link.href = data.pageUrl || PAGE_URL;
+          link.textContent = '최신 웹·실행파일 받기 ↗';
           link.classList.remove('hidden');
         }
       }
@@ -71,7 +74,7 @@ export async function checkUpdate(silent = false): Promise<void> {
     const msg = err instanceof Error ? err.message : String(err);
     if (!silent && $('updateStatusBox')) {
       if ($('updateLatestVer')) $('updateLatestVer')!.textContent = '연결 불가';
-      $('updateStatusBox')!.textContent = `최신 버전 정보를 불러오지 못했습니다. (${msg})`;
+      $('updateStatusBox')!.textContent = `최신 버전 정보를 불러오지 못했습니다. (오프라인 상태이거나 네트워크 차단됨: ${msg})`;
     }
   }
 }
