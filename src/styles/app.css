@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* { box-sizing: border-box; }
+body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #f8fafc; color: #0f172a; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.row-checked { background-color: #f1f5f9 !important; opacity: 0.72; }
+.row-checked td { color: #64748b; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { background-color: #e2e8f0; }
+tr.summary-group-hover td { box-shadow: inset 0 0 0 9999px rgba(15, 23, 42, 0.04); }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
