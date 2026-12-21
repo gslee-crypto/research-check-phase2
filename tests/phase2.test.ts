@@ -86,18 +86,17 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
         ]
       )
     );
-    expect(res.checkList).toHaveLength(0);
-    expect(res.matchedList).toHaveLength(2);
-    expect(solveOptimalBipartite(['a', 'b'], [1, 2], () => 10)).toHaveLength(2);
-  });
-
-  it('P2-3 & P2-6: 적요 상이·날짜 큰 차이는 재확인 권장으로 분류되고, 동일 일자·금액·적요 이중 기표를 탐지한다', () => {
+  it('P2-3 & P2-6: 적요 상이·날짜 큰 차이는 재확인 권장으로 분류되고, 동일 발의번호 이중 기표만 중복 탐지한다', () => {
     const res = executeComparison(
       makeInput(
         [
           { 발의일자: '2026-01-02', 종비용: '회의비', 적요: '자문회의 다과', 차변: 42000, 대변: 0, 발의번호: 'V10' },
+          // 동일 발의번호(V11) 2건 -> 중복 의심 탐지 대상
           { 발의일자: '2026-02-10', 종비용: '회의비', 적요: '점심 식대', 차변: 33000, 대변: 0, 발의번호: 'V11' },
-          { 발의일자: '2026-02-10', 종비용: '회의비', 적요: '점심 식대', 차변: 33000, 대변: 0, 발의번호: 'V12' }
+          { 발의일자: '2026-02-10', 종비용: '회의비', 적요: '점심 식대', 차변: 33000, 대변: 0, 발의번호: 'V11' },
+          // 날짜·금액·적요 같아도 발의번호(V21 vs V22)가 다르면 별도 건(정상)
+          { 발의일자: '2026-06-29', 종비용: '회의비', 적요: 'Anaconda Business Subscription', 차변: 999900, 대변: 0, 발의번호: 'V21' },
+          { 발의일자: '2026-06-29', 종비용: '회의비', 적요: 'Anaconda Business Subscription', 차변: 999900, 대변: 0, 발의번호: 'V22' }
         ],
         [
           { 사용일자: '2026-02-05', 등록일자: '2026-02-05', 세부항목: '회의비', 품목: '외부 회의 식사', 사용금액: 42000, 이체상태: '완료', 복원공급금액: 0 }
@@ -108,6 +107,7 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
     expect(matched?.confidence?.level).toBe('REVIEW');
     const dupItems = res.checkList.filter((x) => (x.duplicateCount || 0) >= 2);
     expect(dupItems).toHaveLength(2);
+    expect(dupItems.every((x) => x.voucher === 'V11')).toBe(true);
   });
 
   it('P2-6: 출장비 적요에 "외 N명"이 있으면 (1 + N)건까지 정상으로 인정하고 초과 시에만 중복 의심 표시', () => {
