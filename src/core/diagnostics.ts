@@ -13,6 +13,8 @@ const DIAG_PRIORITY: Record<DiagnosticCode, number> = {
 };
 const DUPLICATE_EXEMPT_CAT_RE = /인건비|수당|장려금|보상금/i;
 const FOREIGN_CAT_RE = /국외|해외|국제|외화|항공/i;
+const TRAVEL_CAT_OR_DESC_RE = /출장|여비/i;
+const ACCOMPANY_COUNT_RE = /외\s*(\d+)\s*(?:명|인)/;
 
 export interface DiagnosticsInput {
   checkList: CheckItem[];
@@ -30,6 +32,20 @@ interface DiagContext {
   normMap: Map<string, string>;
   onlyAByNorm: Map<string, CheckItem[]>;
   onlyBByNorm: Map<string, CheckItem[]>;
+}
+
+/**
+ * 출장비 적요에 '외 N명 / 외 N인'이 기입된 경우 정상 허용 건수(1 + N)를 산출
+ * - 예: '정다혜 외 1명' -> 2건까지 정상, 3건 이상일 때 중복 의심
+ * - 예: '홍길동 외 2명' -> 3건까지 정상, 4건 이상일 때 중복 의심
+ */
+export function getExpectedDuplicateLimit(cat: string, desc: string): number {
+  if (!TRAVEL_CAT_OR_DESC_RE.test(`${cat} ${desc}`)) return 1;
+  const m = String(desc || '').match(ACCOMPANY_COUNT_RE);
+  if (!m) return 1;
+  const extra = parseInt(m[1], 10);
+  if (!Number.isFinite(extra) || extra < 1 || extra > 100) return 1;
+  return 1 + extra;
 }
 
 function pushHint(item: CheckItem, hint: DiagnosticHint): void {
@@ -334,7 +350,7 @@ export function attachDiagnostics(input: DiagnosticsInput): void {
   detectPeriodOrFar(ctx, checkList, dateFrom, dateTo);
 }
 
-/** P2-6: 이중 기표(중복 결제) 의심 경량 탐지 */
+/** P2-6: 이중 기표(중복 결제) 의심 경량 탐지 (인건비·수당 제외 · 출장비 '외 N명' 정상 인원수 허용) */
 export function attachDuplicateWarnings(
   debitsA: InternalItem[],
   listB: ExternalItem[],
@@ -342,17 +358,22 @@ export function attachDuplicateWarnings(
   matchedList: MatchedItem[]
 ): void {
   const sigCountA = new Map<string, number>();
+  const sigLimitA = new Map<string, number>();
   const keyToSigA = new Map<string, string>();
+
   for (const a of debitsA) {
     const cleanDesc = a.desc.replace(/\s+/g, '').toLowerCase();
     if (!a.date || cleanDesc.length < 2 || DUPLICATE_EXEMPT_CAT_RE.test(a.catA)) continue;
     const sig = `A|${a.date}|${a.catA}|${a.amt}|${cleanDesc}`;
     keyToSigA.set(a.key, sig);
     sigCountA.set(sig, (sigCountA.get(sig) || 0) + 1);
+    if (!sigLimitA.has(sig)) sigLimitA.set(sig, getExpectedDuplicateLimit(a.catA, a.desc));
   }
 
   const sigCountB = new Map<string, number>();
+  const sigLimitB = new Map<string, number>();
   const keyToSigB = new Map<string, string>();
+
   for (const b of listB) {
     const cleanDesc = b.desc.replace(/\s+/g, '').toLowerCase();
     const effDate = b.date || b.regDate;
@@ -360,10 +381,23 @@ export function attachDuplicateWarnings(
     const sig = `B|${effDate}|${b.catB}|${b.amt}|${cleanDesc}`;
     keyToSigB.set(b.key, sig);
     sigCountB.set(sig, (sigCountB.get(sig) || 0) + 1);
+    if (!sigLimitB.has(sig)) sigLimitB.set(sig, getExpectedDuplicateLimit(b.catB, b.desc));
   }
 
-  const dupA = (k: string) => { const c = sigCountA.get(keyToSigA.get(k) || '') || 0; return c >= 2 ? c : 0; };
-  const dupB = (k: string) => { const c = sigCountB.get(keyToSigB.get(k) || '') || 0; return c >= 2 ? c : 0; };
+  const dupA = (k: string) => {
+    const sig = keyToSigA.get(k);
+    if (!sig) return 0;
+    const cnt = sigCountA.get(sig) || 0;
+    const limit = sigLimitA.get(sig) || 1;
+    return cnt > limit ? cnt : 0;
+  };
+  const dupB = (k: string) => {
+    const sig = keyToSigB.get(k);
+    if (!sig) return 0;
+    const cnt = sigCountB.get(sig) || 0;
+    const limit = sigLimitB.get(sig) || 1;
+    return cnt > limit ? cnt : 0;
+  };
 
   for (const item of checkList) {
     const cnt = Math.max(item.keyA ? dupA(item.keyA) : 0, item.keyB ? dupB(item.keyB) : 0);
