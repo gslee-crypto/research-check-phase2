@@ -86,6 +86,11 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
         ]
       )
     );
+    expect(res.checkList).toHaveLength(0);
+    expect(res.matchedList).toHaveLength(2);
+    expect(solveOptimalBipartite(['a', 'b'], [1, 2], () => 10)).toHaveLength(2);
+  });
+
   it('P2-3 & P2-6: 적요 상이·날짜 큰 차이는 재확인 권장으로 분류되고, 동일 발의번호 이중 기표만 중복 탐지한다', () => {
     const res = executeComparison(
       makeInput(
