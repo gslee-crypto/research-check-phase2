@@ -29,6 +29,25 @@ export const COL_HINTS_B: Record<keyof ActiveColKeys['B'], string[]> = {
   restore: ['복원공급금액', '복원금액', '반납금액']
 };
 
+/** 연구비 비목 유사도 추천 시 연관 개념 매칭용 핵심 어근 그룹 */
+const DOMAIN_CONCEPTS: readonly (readonly string[])[] = [
+  ['인건비', '급여', '보수', '인력'],
+  ['학생'],
+  ['시설', '장비', '기기', '설비', '인프라', '임차', '운영', '유지'],
+  ['재료', '시약', '제작', '시험제품'],
+  ['지식재산', '특허', '출원'],
+  ['기술도입', '전문가', '원고', '강사', '자문', '서비스', '용역'],
+  ['회의', '세미나', '식대', '다과'],
+  ['출장', '여비', '항공', '숙박'],
+  ['소프트웨어', '네트워크', '네크워크', '데이터베이스', '클라우드'],
+  ['사무용품', '소모품', '연구실', '연구환경'],
+  ['교육', '훈련', '학회', '참가', '야근', '특근'],
+  ['문헌', '논문', '게재', '인쇄', '복사', '공과금', '공공요금', '우편', '택배', '수수료', '기타', '그밖의'],
+  ['수당', '보안', '장려금', '보상금'],
+  ['위탁', '공동연구', '국제공동', '부담비'],
+  ['간접', '간접경비']
+];
+
 export type CatMatchMode = 'EXACT' | 'NORM' | 'FUZZY' | 'NO_EXTERNAL' | 'UNMAPPED';
 export interface CatResolveResult { mappedB: string; mode: CatMatchMode; reason: string; }
 export interface UnmappedSuggestion {
@@ -37,6 +56,11 @@ export interface UnmappedSuggestion {
 
 export function normCatStrict(str: string): string {
   return normCatKey(str);
+}
+
+/** '출장비' 끝 두 글자('장비') 등 한국어 복합명사 비용 접미사 오인식 방지용 정규화 */
+function normalizeForSemantic(str: string): string {
+  return normCatStrict(str).replace(/출장비/g, '출장').replace(/포장비/g, '포장');
 }
 
 export function editDistance(a: string, b: string): number {
@@ -91,8 +115,8 @@ function getBigrams(str: string): Set<string> {
 }
 
 export function calcCategorySimilarity(source: string, candidate: string): { score: number; reason: string } {
-  const na = normCatStrict(source);
-  const nb = normCatStrict(candidate);
+  const na = normalizeForSemantic(source);
+  const nb = normalizeForSemantic(candidate);
   if (!na || !nb) return { score: 0, reason: '' };
   if (na === nb) return { score: 99, reason: '특수문자·공백 차이' };
 
@@ -106,15 +130,35 @@ export function calcCategorySimilarity(source: string, candidate: string): { sco
   bgA.forEach((g) => { if (bgB.has(g)) overlap++; });
   const bigramSim = bgA.size + bgB.size > 0 ? (2 * overlap) / (bgA.size + bgB.size) : 0;
 
-  const tokensA = String(source).split(/[/,()·ㆍ•\s\-_]+/).map(normCatStrict).filter((t) => t.length >= 2);
+  const tokensA = String(source).split(/[/,()·ㆍ•\s\-_]+/).map(normalizeForSemantic).filter((t) => t.length >= 2);
   const matchedTokens = tokensA.filter((tk) => nb.includes(tk));
   const tokenRatio = tokensA.length > 0 ? matchedTokens.length / tokensA.length : 0;
   const containsBonus = (na.length >= 2 && nb.includes(na)) || (nb.length >= 2 && na.includes(nb)) ? 0.25 : 0;
 
-  const pct = Math.round(Math.min(0.98, bigramSim * 0.45 + editSim * 0.25 + tokenRatio * 0.3 + containsBonus) * 100);
+  let conceptBonus = 0;
+  let matchedConcept = '';
+  for (const group of DOMAIN_CONCEPTS) {
+    const commonKw = group.find((kw) => na.includes(kw) && nb.includes(kw));
+    if (commonKw) {
+      conceptBonus = Math.min(0.42, conceptBonus + 0.28);
+      if (!matchedConcept) matchedConcept = commonKw;
+    } else {
+      const hitA = group.find((kw) => na.includes(kw));
+      const hitB = group.find((kw) => nb.includes(kw));
+      if (hitA && hitB) {
+        conceptBonus = Math.min(0.42, conceptBonus + 0.18);
+        if (!matchedConcept) matchedConcept = `${hitA}↔${hitB}`;
+      }
+    }
+  }
+
+  const pct = Math.round(
+    Math.min(0.98, bigramSim * 0.35 + editSim * 0.2 + tokenRatio * 0.25 + containsBonus + conceptBonus) * 100
+  );
   let reason = `유사도 ${pct}%`;
   if (containsBonus > 0) reason = `명칭 포함 (유사도 ${pct}%)`;
   else if (matchedTokens.length > 0) reason = `'${matchedTokens[0]}' 일치 (유사도 ${pct}%)`;
+  else if (matchedConcept) reason = `관련 항목 '${matchedConcept}' (유사도 ${pct}%)`;
   else if (dist <= 3) reason = `근접 철자 (유사도 ${pct}%)`;
   return { score: pct, reason };
 }
