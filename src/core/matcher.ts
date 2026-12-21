@@ -303,44 +303,6 @@ function matchStage0Returns(
   }
 }
 
-function matchStage1InternalOffset(
-  debitsByCatAmt: Map<string, InternalItem[]>,
-  creditsA: InternalItem[],
-  opts: MatchOptions,
-  isCrossMonth: boolean,
-  isUndone: (kA: string, kB: string) => boolean,
-  matchedList: MatchedItem[]
-): void {
-  for (const c of creditsA) {
-    if (c.matched) continue;
-    let bestD: InternalItem | null = null;
-    let bestScore = -1;
-    for (const d of debitsByCatAmt.get(`${c.catA}:${c.amt}`) || []) {
-      if (d.matched || isUndone(d.key, c.key)) continue;
-      const gap = diffDays(d.date, c.date);
-      if (!isCrossMonth && gap > opts.refundDays) continue;
-      const descOk = descPrefixMatch(d.desc, c.desc, opts.prefixLen);
-      const isReverse = Boolean(d.date && c.date && c.date < d.date && gap > 3);
-      if (isReverse && !descOk) continue;
-      if (isCrossMonth && !descOk && gap > 120) continue;
-      const score = (descOk ? 2000 : 0) + (isReverse ? 0 : 1500) + Math.max(0, 1000 - gap * (isCrossMonth ? 1 : 10));
-      if (score > bestScore) { bestScore = score; bestD = d; }
-    }
-    if (!bestD) continue;
-    bestD.matched = true; c.matched = true;
-    matchedList.push({
-      key: `${isCrossMonth ? 'M_S1B' : 'M_S1'}_${bestD.key}_${c.key}`,
-      stage: isCrossMonth ? '1-2차 · 타월 상쇄' : '1단계 · 내부 상쇄',
-      stageCode: 'STAGE1', isInternalOffset: true,
-      date: bestD.date, dateB: c.date, regDateB: '', catA: bestD.catA,
-      catB: isCrossMonth ? '(타월 내부 상쇄)' : '(내부 자체 상쇄)', groupKey: bestD.catB || bestD.catA,
-      voucher: bestD.voucher, descA: bestD.desc,
-      descB: `${isCrossMonth ? '[타월 대변]' : '[대변 상쇄]'} ${c.desc}`,
-      amt: bestD.amt, amtB: 0, restoreAmtB: 0, keyA: bestD.key, keyB: c.key
-    });
-  }
-}
-
 function matchStage2Exact(
   debitsA: InternalItem[],
   listB: ExternalItem[],
@@ -587,10 +549,8 @@ export function executeComparison(input: CompareInput): CompareResult {
   );
 
   matchStage0Returns(creditsA, returnsB, isUndone, matchedList);
-  const debitsByCatAmt = groupBy(debitsA, (d) => (!d.matched ? `${d.catA}:${d.amt}` : null));
-  matchStage1InternalOffset(debitsByCatAmt, creditsA, input.opts, false, isUndone, matchedList);
+  // 자동 내부 상쇄(1단계·1-2차) 비활성화: 출장 취소/반납 오상쇄 방지를 위해 확인 필요 탭에서 직접 검토·연계
   matchStage2Exact(debitsA, listB, input.opts, isUndone, matchedList);
-  matchStage1InternalOffset(debitsByCatAmt, creditsA, input.opts, true, isUndone, matchedList);
   matchStage3RefundDeduct(debitsA, creditsA, listB, input.opts, isUndone, matchedList);
   if (input.opts.enableSubset) matchStage4Subset(debitsA, listB, isUndone, matchedList);
 
