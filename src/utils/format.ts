@@ -9,6 +9,7 @@ const NON_NAME_WORDS = new Set([
   '취소건', '변경건', '추가건', '지급건', '이체완', '집행완', '결의서', '품의서', '검수조', '거래명', '세금계', '계산서', '견적서'
 ]);
 
+/** 단일 표준 카테고리 정규화 함수 (유니코드 문자·숫자만 유지) */
 export function normCat(str: string): string {
   return String(str || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 }

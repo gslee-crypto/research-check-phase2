@@ -1,9 +1,11 @@
 import type { ActiveColKeys, AppState, HeaderDef, Preset } from '../types';
 import { STORAGE_PRESETS_KEY } from '../version';
-import { isSummaryRow } from '../utils/format';
-import { compareCatA, normCatKey } from './catOrder';
+import { isSummaryRow, normCat } from '../utils/format';
+import { compareCatA } from './catOrder';
 import { EZBARO_CAT_MAP, EZBARO_DEFAULT_PRESET, EZBARO_NO_EXTERNAL_CATS, OLD_EZBARO_DEFAULTS } from './ezbaro';
 import { OLD_RCMS_DEFAULTS, RCMS_CAT_MAP, RCMS_DEFAULT_PRESET, RCMS_NO_EXTERNAL_CATS } from './rcms';
+
+export { normCat as normCatStrict };
 
 export const DEFAULT_PRESETS: Record<string, Preset> = {
   '이지바로': EZBARO_DEFAULT_PRESET,
@@ -29,7 +31,6 @@ export const COL_HINTS_B: Record<keyof ActiveColKeys['B'], string[]> = {
   restore: ['복원공급금액', '복원금액', '반납금액']
 };
 
-/** 연구비 비목 유사도 추천 시 연관 개념 매칭용 핵심 어근 그룹 */
 const DOMAIN_CONCEPTS: readonly (readonly string[])[] = [
   ['인건비', '급여', '보수', '인력'],
   ['학생'],
@@ -54,13 +55,8 @@ export interface UnmappedSuggestion {
   catA: string; currentMappedB: string; recommendedB: string; score: number; reason: string; isMismatch: boolean;
 }
 
-export function normCatStrict(str: string): string {
-  return normCatKey(str);
-}
-
-/** '출장비' 끝 두 글자('장비') 등 한국어 복합명사 비용 접미사 오인식 방지용 정규화 */
 function normalizeForSemantic(str: string): string {
-  return normCatStrict(str).replace(/출장비/g, '출장').replace(/포장비/g, '포장');
+  return normCat(str).replace(/출장비/g, '출장').replace(/포장비/g, '포장');
 }
 
 export function editDistance(a: string, b: string): number {
@@ -90,14 +86,14 @@ export function matchByNormOrTypo(
   const exact = candidates.find((c) => c.trim() === rawTarget);
   if (exact) return { value: exact, mode: 'EXACT', reason: '완전 일치' };
 
-  const normT = normCatStrict(rawTarget);
+  const normT = normCat(rawTarget);
   if (!normT) return null;
-  const normHit = candidates.find((c) => normCatStrict(c) === normT);
+  const normHit = candidates.find((c) => normCat(c) === normT);
   if (normHit) return { value: normHit, mode: 'NORM', reason: '특수문자·공백 보정 일치' };
 
   let best: { value: string; dist: number } | null = null;
   for (const cand of candidates) {
-    const normC = normCatStrict(cand);
+    const normC = normCat(cand);
     if (!normC) continue;
     const minLen = Math.min(normT.length, normC.length);
     const maxAllowed = minLen >= 7 ? 2 : minLen >= 4 ? 1 : 0;
@@ -179,7 +175,7 @@ export function recommendBestExternalCat(
     const simA = calcCategorySimilarity(catA, cB);
     const simP = presetTargetB ? calcCategorySimilarity(presetTargetB, cB) : { score: 0, reason: '' };
     const picked = simP.score > simA.score ? simP : simA;
-    const isUnclaimed = !claimedBNorms.has(normCatStrict(cB));
+    const isUnclaimed = !claimedBNorms.has(normCat(cB));
     const effective = picked.score + (isUnclaimed ? 8 : 0);
     if (effective > bestEffective) {
       bestEffective = effective;
@@ -199,12 +195,12 @@ export function getNoExternalNormSet(presetName: string): Set<string> {
     : presetName.includes('이지바로')
       ? EZBARO_NO_EXTERNAL_CATS
       : [];
-  return new Set(list.map(normCatStrict).filter(Boolean));
+  return new Set(list.map(normCat).filter(Boolean));
 }
 
 export function isNoExternalCat(presetName: string, catA: string): boolean {
   const noExtSet = getNoExternalNormSet(presetName);
-  const normA = normCatStrict(catA);
+  const normA = normCat(catA);
   if (!normA || !noExtSet.size) return false;
   if (noExtSet.has(normA)) return true;
   for (const k of noExtSet) {
@@ -269,21 +265,8 @@ export function savePresetsToStorage(state: AppState): void {
   try { localStorage.setItem(STORAGE_PRESETS_KEY, JSON.stringify(state.presets)); } catch { /* ignore */ }
 }
 
-export function hasCustomPresetData(state: AppState): boolean {
-  const names = Object.keys(state.presets);
-  const defNames = Object.keys(DEFAULT_PRESETS);
-  if (names.length !== defNames.length) return true;
-  return names.some((k) => {
-    if (!DEFAULT_PRESETS[k]) return true;
-    const cur = state.presets[k];
-    const def = sanitizePreset(DEFAULT_PRESETS[k], k);
-    return JSON.stringify({ cA: cur.colNamesA, cB: cur.colNamesB, m: cur.catMap, ex: cur.excludedCatsA, o: cur.options }) !==
-      JSON.stringify({ cA: def.colNamesA, cB: def.colNamesB, m: def.catMap, ex: def.excludedCatsA, o: def.options });
-  });
-}
-
 export function autoDetectPresetFromHeadersB(state: AppState): void {
-  const keysB = state.headersB.map((h) => h.name);
+  const keysB = state.session.headersB.map((h) => h.name);
   if (keysB.some((k) => k.includes('사용용도') || k.includes('연구비사용금액'))) {
     if (state.presets['이지바로']) state.currentPreset = '이지바로';
   } else if (keysB.some((k) => k.includes('세부항목') || k.includes('복원공급금액'))) {
@@ -347,65 +330,67 @@ export function buildCategoryMappingFromFiles(
   preserveSelection = true
 ): { autoFixedCount: number } {
   const p = state.presets[state.currentPreset] || DEFAULT_PRESETS['이지바로'];
-  const prevMap = state.activeCatMap || {};
+  const s = state.session;
+  const prevMap = s.activeCatMap || {};
 
   const setA = new Set<string>();
-  state.filesA.forEach((f) => f.rows.forEach((r) => {
+  s.filesA.forEach((f) => f.rows.forEach((r) => {
     const c = String(r[cols.A.cat] == null ? '' : r[cols.A.cat]).trim();
     if (c && !isSummaryRow(c, r[cols.A.date], r[cols.A.desc])) setA.add(c);
   }));
   const setB = new Set<string>();
-  state.filesB.forEach((f) => f.rows.forEach((r) => {
+  s.filesB.forEach((f) => f.rows.forEach((r) => {
     const c = String(r[cols.B.cat] == null ? '' : r[cols.B.cat]).trim();
     if (c && !isSummaryRow(c, r[cols.B.date], r[cols.B.desc])) setB.add(c);
   }));
 
-  state.catsA = Array.from(setA).sort(compareCatA);
-  state.catsB = Array.from(setB).sort((a, b) => a.localeCompare(b, 'ko'));
+  s.catsA = Array.from(setA).sort(compareCatA);
+  s.catsB = Array.from(setB).sort((a, b) => a.localeCompare(b, 'ko'));
 
   const nextMap: Record<string, string> = {};
   let autoFixedCount = 0;
-  state.catsA.forEach((cA) => {
+  s.catsA.forEach((cA) => {
     if (preserveSelection && cA in prevMap) {
       const prevVal = prevMap[cA];
       if (prevVal) {
-        const hit = matchByNormOrTypo(prevVal, state.catsB);
+        const hit = matchByNormOrTypo(prevVal, s.catsB);
         nextMap[cA] = hit ? hit.value : prevVal;
       } else {
         nextMap[cA] = '';
       }
       return;
     }
-    const resolved = resolveCategoryMapping(cA, state.currentPreset, p.catMap, state.catsB);
+    const resolved = resolveCategoryMapping(cA, state.currentPreset, p.catMap, s.catsB);
     nextMap[cA] = resolved.mappedB;
     if (resolved.mode === 'NORM' || resolved.mode === 'FUZZY') autoFixedCount++;
   });
-  state.activeCatMap = nextMap;
-  if (!preserveSelection) state.excludedCatsA = new Set(p.excludedCatsA || []);
+  s.activeCatMap = nextMap;
+  if (!preserveSelection) s.excludedCatsA = new Set(p.excludedCatsA || []);
   return { autoFixedCount };
 }
 
 export function getUnmappedSuggestions(state: AppState): UnmappedSuggestion[] {
-  const catsBNorms = new Set(state.catsB.map(normCatStrict).filter(Boolean));
+  const s = state.session;
+  const catsBNorms = new Set(s.catsB.map(normCat).filter(Boolean));
   const claimedBNorms = new Set<string>();
-  state.catsA.forEach((cA) => {
-    if (state.excludedCatsA.has(cA)) return;
-    const n = normCatStrict(state.activeCatMap[cA] || '');
+  s.catsA.forEach((cA) => {
+    if (s.excludedCatsA.has(cA)) return;
+    const n = normCat(s.activeCatMap[cA] || '');
     if (n && catsBNorms.has(n)) claimedBNorms.add(n);
   });
   const hasUnclaimedB = Array.from(catsBNorms).some((n) => !claimedBNorms.has(n));
   const p = state.presets[state.currentPreset] || DEFAULT_PRESETS['이지바로'];
   const results: UnmappedSuggestion[] = [];
 
-  for (const cA of state.catsA) {
-    if (state.excludedCatsA.has(cA)) continue;
-    const currentMappedB = state.activeCatMap[cA] || '';
+  for (const cA of s.catsA) {
+    if (s.excludedCatsA.has(cA)) continue;
+    const currentMappedB = s.activeCatMap[cA] || '';
     if (!currentMappedB && isNoExternalCat(state.currentPreset, cA)) continue;
     const isMissing = !currentMappedB;
-    const isMismatch = Boolean(currentMappedB && hasUnclaimedB && !catsBNorms.has(normCatStrict(currentMappedB)));
+    const isMismatch = Boolean(currentMappedB && hasUnclaimedB && !catsBNorms.has(normCat(currentMappedB)));
     if (!isMissing && !isMismatch) continue;
 
-    const rec = recommendBestExternalCat(cA, p.catMap[cA] || currentMappedB, state.catsB, claimedBNorms);
+    const rec = recommendBestExternalCat(cA, p.catMap[cA] || currentMappedB, s.catsB, claimedBNorms);
     results.push({ catA: cA, currentMappedB, recommendedB: rec.recommendedB, score: rec.score, reason: rec.reason, isMismatch });
   }
   return results;

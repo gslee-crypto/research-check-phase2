@@ -1,3 +1,7 @@
+import { normCat } from '../utils/format';
+
+export { normCat as normCatKey };
+
 /** 표준 49종 세세세목 고정 정렬 순서 (No. 1 ~ 49) */
 export const CAT_ORDER_GROUPS: readonly (readonly string[])[] = [
   ['내부 인건비(정)', '내부인건비(정)'],
@@ -51,15 +55,11 @@ export const CAT_ORDER_GROUPS: readonly (readonly string[])[] = [
   ['민간 부담금(현금)']
 ];
 
-export function normCatKey(str: string): string {
-  return String(str || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
-}
-
 const CAT_ORDER_LOOKUP: Map<string, number> = (() => {
   const m = new Map<string, number>();
   CAT_ORDER_GROUPS.forEach((aliases, idx) => {
     aliases.forEach((name, subIdx) => {
-      const k = normCatKey(name);
+      const k = normCat(name);
       if (k && !m.has(k)) m.set(k, idx * 10 + subIdx);
     });
   });
@@ -67,7 +67,7 @@ const CAT_ORDER_LOOKUP: Map<string, number> = (() => {
 })();
 
 export function getCatOrder(catA: string): number {
-  const k = normCatKey(catA);
+  const k = normCat(catA);
   if (!k) return 99999;
   const exact = CAT_ORDER_LOOKUP.get(k);
   if (exact !== undefined) return exact;

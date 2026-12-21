@@ -1,4 +1,11 @@
-import type { AppState, WorkSnapshot, WorkSnapshotMeta } from '../types';
+import type {
+  ActiveTab,
+  AppState,
+  ManualPair,
+  ReviewEntry,
+  WorkSnapshot,
+  WorkSnapshotMeta
+} from '../types';
 import {
   STORAGE_ACTIVE_TABS_KEY,
   STORAGE_WORK_CLOSED_AT_KEY,
@@ -6,56 +13,141 @@ import {
   WORK_TTL_MS
 } from '../version';
 
+let manualPairSeq = 0;
+
+export function createManualPair(
+  keysA: string[],
+  keysB: string[],
+  kind: 'NORMAL' | 'RETURN' = 'NORMAL'
+): ManualPair {
+  return {
+    id: `mp_${Date.now()}_${++manualPairSeq}`,
+    keysA: Array.from(new Set(keysA.filter(Boolean))),
+    keysB: Array.from(new Set(keysB.filter(Boolean))),
+    kind
+  };
+}
+
+/** 구버전 boolean 리뷰 포함 입구 정규화 */
+export function normalizeReviews(raw: unknown): Record<string, ReviewEntry> {
+  const out: Record<string, ReviewEntry> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.entries(raw as Record<string, unknown>).forEach(([k, v]) => {
+    if (typeof v === 'boolean') {
+      if (v) out[k] = { checked: true, memo: '' };
+    } else if (v && typeof v === 'object') {
+      const obj = v as { checked?: unknown; memo?: unknown };
+      const checked = Boolean(obj.checked);
+      const memo = obj.memo != null ? String(obj.memo) : '';
+      if (checked || memo) out[k] = { checked, memo };
+    }
+  });
+  return out;
+}
+
+/** 구버전 { keyA, keyB } 형식 포함 ManualPair 입구 정규화 */
+export function normalizeManualPairs(raw: unknown): ManualPair[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ManualPair[] = [];
+  raw.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const p = item as Partial<ManualPair> & { keyA?: string; keyB?: string };
+    const keysA = Array.isArray(p.keysA) && p.keysA.length
+      ? Array.from(new Set(p.keysA.map(String).filter(Boolean)))
+      : (p.keyA ? [String(p.keyA)] : []);
+    const keysB = Array.isArray(p.keysB) && p.keysB.length
+      ? Array.from(new Set(p.keysB.map(String).filter(Boolean)))
+      : (p.keyB ? [String(p.keyB)] : []);
+    if (!keysA.length || !keysB.length) return;
+    out.push({
+      id: typeof p.id === 'string' && p.id ? p.id : `mp_leg_${idx}_${++manualPairSeq}`,
+      keysA,
+      keysB,
+      kind: p.kind === 'RETURN' ? 'RETURN' : 'NORMAL'
+    });
+  });
+  return out;
+}
+
 export const state: AppState = {
   presets: {},
   currentPreset: '이지바로',
-  filesA: [],
-  filesB: [],
-  headersA: [],
-  headersB: [],
-  catsA: [],
-  catsB: [],
-  activeCatMap: {},
-  excludedCatsA: new Set<string>(),
-  result: null,
-  activeTab: 'CHECK',
-  filterCat: 'ALL',
-  filterType: 'ALL',
-  filterMatchStage: 'ALL',
-  filterZeroMode: 'ALL',
-  searchQuery: '',
-  catMapQuery: '',
-  diffCatsOnly: false,
-  uncheckedCatsOnly: false,
-  matchDetailKey: '',
-  settingsDirty: false,
-  sortCol: '',
-  sortDir: 'asc',
-  reviews: {},
-  manualPairs: [],
-  approvedCross: [],
-  undoneKeys: [],
-  manualMatchCtx: null,
-  lookupCtx: null,
-  pendingRunAfterUnmapped: false,
-  confirmPrimaryCb: null,
-  confirmSecondaryCb: null
+  session: {
+    filesA: [],
+    filesB: [],
+    headersA: [],
+    headersB: [],
+    catsA: [],
+    catsB: [],
+    activeCatMap: {},
+    excludedCatsA: new Set<string>(),
+    settingsDirty: false
+  },
+  work: {
+    reviews: {},
+    manualPairs: [],
+    approvedCross: [],
+    undoneKeys: []
+  },
+  view: {
+    activeTab: 'CHECK',
+    filterCat: 'ALL',
+    tabFilter: { CHECK: 'ALL', MATCH: 'ALL', ZERO: 'ALL' },
+    searchQuery: '',
+    catMapQuery: '',
+    diffCatsOnly: false,
+    uncheckedCatsOnly: false,
+    sortCol: '',
+    sortDir: 'asc'
+  },
+  result: null
 };
 
 const TAB_ID = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 const TAB_STALE_MS = 35_000;
 let heartbeatTimer: number | null = null;
 
-export const isCatIncluded = (cA: string): boolean => !state.excludedCatsA.has(cA);
+export const isCatIncluded = (cA: string): boolean => !state.session.excludedCatsA.has(cA);
+export const isChecked = (key: string): boolean => Boolean(state.work.reviews[key]?.checked);
+export const getMemo = (key: string): string => state.work.reviews[key]?.memo || '';
 
-export function isChecked(key: string): boolean {
-  const r = state.reviews[key];
-  return Boolean(r && typeof r === 'object' ? r.checked : r);
+export function setReview(key: string, checked: boolean, memo: string): void {
+  if (!checked && !memo) delete state.work.reviews[key];
+  else state.work.reviews[key] = { checked, memo };
 }
 
-export function getMemo(key: string): string {
-  const r = state.reviews[key];
-  return r && typeof r === 'object' && r.memo ? String(r.memo) : '';
+export function getTabFilter(tab: ActiveTab = state.view.activeTab): string {
+  return state.view.tabFilter[tab] || 'ALL';
+}
+
+export function setTabFilter(tab: ActiveTab, val: string): void {
+  state.view.tabFilter[tab] = val || 'ALL';
+}
+
+export function resetSessionAndView(): void {
+  state.session = {
+    filesA: [],
+    filesB: [],
+    headersA: [],
+    headersB: [],
+    catsA: [],
+    catsB: [],
+    activeCatMap: {},
+    excludedCatsA: new Set<string>(),
+    settingsDirty: false
+  };
+  state.view = {
+    activeTab: 'CHECK',
+    filterCat: 'ALL',
+    tabFilter: { CHECK: 'ALL', MATCH: 'ALL', ZERO: 'ALL' },
+    searchQuery: '',
+    catMapQuery: '',
+    diffCatsOnly: false,
+    uncheckedCatsOnly: false,
+    sortCol: '',
+    sortDir: 'asc'
+  };
+  state.result = null;
 }
 
 function readActiveTabs(storage: Storage, nowMs: number): Record<string, number> {
@@ -135,12 +227,7 @@ export function markTabClosing(): void {
 
 export function saveWorkTemp(): void {
   try {
-    localStorage.setItem(STORAGE_WORK_KEY, JSON.stringify({
-      reviews: state.reviews,
-      manualPairs: state.manualPairs,
-      approvedCross: state.approvedCross,
-      undoneKeys: state.undoneKeys
-    }));
+    localStorage.setItem(STORAGE_WORK_KEY, JSON.stringify(state.work));
   } catch { /* ignore */ }
 }
 
@@ -150,19 +237,16 @@ export function loadWorkTemp(): void {
     if (!raw) return;
     const data = JSON.parse(raw) as Partial<WorkSnapshot>;
     if (data && typeof data === 'object') {
-      state.reviews = data.reviews && typeof data.reviews === 'object' ? data.reviews : {};
-      state.manualPairs = Array.isArray(data.manualPairs) ? data.manualPairs : [];
-      state.approvedCross = Array.isArray(data.approvedCross) ? data.approvedCross : [];
-      state.undoneKeys = Array.isArray(data.undoneKeys) ? data.undoneKeys : [];
+      state.work.reviews = normalizeReviews(data.reviews);
+      state.work.manualPairs = normalizeManualPairs(data.manualPairs);
+      state.work.approvedCross = Array.isArray(data.approvedCross) ? data.approvedCross : [];
+      state.work.undoneKeys = Array.isArray(data.undoneKeys) ? data.undoneKeys : [];
     }
   } catch { /* ignore */ }
 }
 
 export function clearWorkRecords(): void {
-  state.reviews = {};
-  state.manualPairs = [];
-  state.approvedCross = [];
-  state.undoneKeys = [];
+  state.work = { reviews: {}, manualPairs: [], approvedCross: [], undoneKeys: [] };
   try { localStorage.removeItem(STORAGE_WORK_KEY); } catch { /* ignore */ }
 }
 
@@ -171,20 +255,20 @@ export function buildWorkSnapshot(meta: WorkSnapshotMeta): WorkSnapshot {
     type: 'rc_work_snapshot',
     savedAt: new Date().toISOString(),
     meta,
-    reviews: state.reviews,
-    manualPairs: state.manualPairs,
-    approvedCross: state.approvedCross,
-    undoneKeys: state.undoneKeys
+    reviews: state.work.reviews,
+    manualPairs: state.work.manualPairs,
+    approvedCross: state.work.approvedCross,
+    undoneKeys: state.work.undoneKeys
   };
 }
 
 export function applyWorkSnapshot(data: unknown): WorkSnapshotMeta | null {
   const d = data as Partial<WorkSnapshot>;
   if (!d || d.type !== 'rc_work_snapshot') throw new Error('과제 검토 기록(.json) 파일이 아닙니다.');
-  state.reviews = d.reviews && typeof d.reviews === 'object' ? d.reviews : {};
-  state.manualPairs = Array.isArray(d.manualPairs) ? d.manualPairs : [];
-  state.approvedCross = Array.isArray(d.approvedCross) ? d.approvedCross : [];
-  state.undoneKeys = Array.isArray(d.undoneKeys) ? d.undoneKeys : [];
+  state.work.reviews = normalizeReviews(d.reviews);
+  state.work.manualPairs = normalizeManualPairs(d.manualPairs);
+  state.work.approvedCross = Array.isArray(d.approvedCross) ? d.approvedCross : [];
+  state.work.undoneKeys = Array.isArray(d.undoneKeys) ? d.undoneKeys : [];
   saveWorkTemp();
   return d.meta && typeof d.meta === 'object' ? d.meta : null;
 }

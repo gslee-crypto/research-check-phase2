@@ -1,8 +1,10 @@
 import type { UnmappedSuggestion } from '../presets/presetManager';
-import { savePresetsToStorage } from '../presets/presetManager';
+import { getUnmappedSuggestions, savePresetsToStorage } from '../presets/presetManager';
 import { state } from '../state/store';
 import { $, escapeHtml } from '../utils/dom';
 import { renderCatMapList, updateUnmappedBadge } from './uploadView';
+
+let pendingRunAfterUnmapped = false;
 
 export function updateUnmappedRowStyle(rowEl: HTMLElement): void {
   const chk = rowEl.querySelector<HTMLInputElement>('[data-unmap-check]');
@@ -41,20 +43,21 @@ export function updateUnmappedRowStyle(rowEl: HTMLElement): void {
 }
 
 export function openUnmappedModal(suggestions: UnmappedSuggestion[], fromRun = false): void {
-  state.pendingRunAfterUnmapped = fromRun;
+  pendingRunAfterUnmapped = fromRun;
   const listEl = $('unmappedList');
   if (!listEl || !Array.isArray(suggestions)) return;
   $('btnSkipUnmappedRun')?.classList.toggle('hidden', !fromRun);
 
+  const catsB = state.session.catsB;
   listEl.innerHTML = suggestions.map((s) => {
     const rec = s.recommendedB;
     const prev = s.currentMappedB;
-    const keepOpt = prev && !state.catsB.includes(prev)
+    const keepOpt = prev && !catsB.includes(prev)
       ? [`<option value="${escapeHtml(prev)}" ${!rec ? 'selected' : ''}>기존 연결 유지 (${escapeHtml(prev)})</option>`]
       : [];
     const optsHtml = ['<option value="">(연결 안 함 · 내부 단독 유지)</option>']
       .concat(keepOpt)
-      .concat(state.catsB.map((cB) => `<option value="${escapeHtml(cB)}" ${rec === cB ? 'selected' : ''}>${escapeHtml(cB)}${rec === cB ? ` ★ 추천 (${s.score}%)` : ''}</option>`))
+      .concat(catsB.map((cB) => `<option value="${escapeHtml(cB)}" ${rec === cB ? 'selected' : ''}>${escapeHtml(cB)}${rec === cB ? ` ★ 추천 (${s.score}%)` : ''}</option>`))
       .join('');
     const promptLine = rec
       ? `<div class="text-[11px] text-blue-700 font-semibold mt-0.5">가장 유사한 <b>[${escapeHtml(rec)}]</b> 항목으로 연결할까요? <span class="text-slate-400">(${escapeHtml(s.reason)})</span></div>`
@@ -90,21 +93,20 @@ export function applyUnmappedModal(onRunComparison: () => void): void {
   $('unmappedList')?.querySelectorAll<HTMLElement>('[data-unmap-row]').forEach((row) => {
     const chk = row.querySelector<HTMLInputElement>('[data-unmap-check]');
     const sel = row.querySelector<HTMLSelectElement>('[data-unmap-select]');
-    if (!chk) return;
-    const cA = chk.dataset.unmapCheck || '';
-    if (!cA) return;
+    const cA = chk?.dataset.unmapCheck || '';
+    if (!chk || !cA) return;
     if (chk.checked) {
-      state.excludedCatsA.delete(cA);
+      state.session.excludedCatsA.delete(cA);
       const val = sel ? sel.value : '';
-      state.activeCatMap[cA] = val;
+      state.session.activeCatMap[cA] = val;
       if (saveToPreset && p && val) p.catMap[cA] = val;
     } else {
-      state.excludedCatsA.add(cA);
+      state.session.excludedCatsA.add(cA);
     }
   });
 
   if (saveToPreset && p) {
-    p.excludedCatsA = Array.from(state.excludedCatsA);
+    p.excludedCatsA = Array.from(state.session.excludedCatsA);
     p.savedAt = new Date().toISOString().slice(0, 10);
     savePresetsToStorage(state);
   }
@@ -114,8 +116,25 @@ export function applyUnmappedModal(onRunComparison: () => void): void {
   renderCatMapList();
   updateUnmappedBadge();
   $('unmappedModal')?.classList.add('hidden');
-  if (state.pendingRunAfterUnmapped || state.result) {
-    state.pendingRunAfterUnmapped = false;
+  if (pendingRunAfterUnmapped || state.result) {
+    pendingRunAfterUnmapped = false;
     onRunComparison();
   }
+}
+
+export function bindUnmappedEvents(onRunComparison: () => void): void {
+  $('unmappedBadge')?.addEventListener('click', () => {
+    const suggestions = getUnmappedSuggestions(state);
+    if (suggestions.length > 0) openUnmappedModal(suggestions, false);
+  });
+  $('unmappedList')?.addEventListener('change', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[data-unmap-row]');
+    if (row) updateUnmappedRowStyle(row);
+  });
+  $('btnApplyUnmapped')?.addEventListener('click', () => applyUnmappedModal(onRunComparison));
+  $('btnSkipUnmappedRun')?.addEventListener('click', () => {
+    $('unmappedModal')?.classList.add('hidden');
+    pendingRunAfterUnmapped = false;
+    onRunComparison();
+  });
 }

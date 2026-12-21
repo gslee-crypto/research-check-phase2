@@ -1,5 +1,7 @@
-import { state } from '../state/store';
 import { $ } from '../utils/dom';
+
+let primaryCb: (() => void) | null = null;
+let secondaryCb: (() => void) | null = null;
 
 export function openConfirm(
   title: string,
@@ -9,23 +11,20 @@ export function openConfirm(
   secondaryLabel = '',
   onSecondary: (() => void) | null = null
 ): void {
-  const titleEl = $('confirmTitle');
-  const msgEl = $('confirmMessage');
-  const priBtn = $('btnConfirmPrimary');
-  const secBtn = $('btnConfirmSecondary');
-  if (titleEl) titleEl.textContent = title;
-  if (msgEl) msgEl.textContent = message;
-  if (priBtn) priBtn.textContent = primaryLabel || '확인';
-  state.confirmPrimaryCb = onPrimary;
+  if ($('confirmTitle')) $('confirmTitle')!.textContent = title;
+  if ($('confirmMessage')) $('confirmMessage')!.textContent = message;
+  if ($('btnConfirmPrimary')) $('btnConfirmPrimary')!.textContent = primaryLabel || '확인';
+  primaryCb = onPrimary;
 
+  const secBtn = $('btnConfirmSecondary');
   if (secBtn) {
     if (secondaryLabel && onSecondary) {
       secBtn.textContent = secondaryLabel;
       secBtn.classList.remove('hidden');
-      state.confirmSecondaryCb = onSecondary;
+      secondaryCb = onSecondary;
     } else {
       secBtn.classList.add('hidden');
-      state.confirmSecondaryCb = null;
+      secondaryCb = null;
     }
   }
   $('confirmModal')?.classList.remove('hidden');
@@ -34,16 +33,16 @@ export function openConfirm(
 export function bindConfirmModal(): void {
   $('btnConfirmPrimary')?.addEventListener('click', () => {
     $('confirmModal')?.classList.add('hidden');
-    const cb = state.confirmPrimaryCb;
-    state.confirmPrimaryCb = null;
-    state.confirmSecondaryCb = null;
+    const cb = primaryCb;
+    primaryCb = null;
+    secondaryCb = null;
     if (typeof cb === 'function') cb();
   });
   $('btnConfirmSecondary')?.addEventListener('click', () => {
     $('confirmModal')?.classList.add('hidden');
-    const cb = state.confirmSecondaryCb;
-    state.confirmPrimaryCb = null;
-    state.confirmSecondaryCb = null;
+    const cb = secondaryCb;
+    primaryCb = null;
+    secondaryCb = null;
     if (typeof cb === 'function') cb();
   });
 }

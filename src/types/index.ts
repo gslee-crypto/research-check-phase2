@@ -27,20 +27,17 @@ export interface DiagnosticHint {
   actionType: 'MANUAL_MATCH' | 'LOOKUP_EXT' | 'LOOKUP_INT';
   baseCheckKey?: string;
   preselectKeys?: string[];
+  highlightKey?: string;
 }
 
 export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'REVIEW';
-
-export interface MatchConfidence {
-  score: number;
-  level: ConfidenceLevel;
-  reason: string;
-}
+export interface MatchConfidence { score: number; level: ConfidenceLevel; reason: string; }
 
 export type StageCode = 'MANUAL' | 'APPROVED' | 'STAGE0' | 'STAGE1' | 'STAGE2' | 'STAGE3' | 'STAGE4';
 export interface MatchedItem {
-  key: string; manualIdx?: number; isReturnManual?: boolean; stage: string; stageCode: StageCode;
-  isInternalOffset: boolean; isCross?: boolean; date: string; dateB: string; regDateB: string;
+  key: string; manualId?: string; manualIdx?: number; isReturnManual?: boolean;
+  stage: string; stageCode: StageCode; isInternalOffset: boolean; isCross?: boolean;
+  date: string; dateB: string; regDateB: string;
   catA: string; catsA?: string[]; catB: string; groupKey: string; voucher: string;
   descA: string; descATitle?: string; descB: string; descBTitle?: string;
   amt: number; amtB: number; restoreAmtB: number;
@@ -63,51 +60,80 @@ export interface CheckItem {
 export interface SummaryRow { catA: string; debit: number; credit: number; netA: number; isExternalOnly: boolean; }
 export interface SummaryGroup { key: string; extNorm: string; extCat: string; rows: SummaryRow[]; netA: number; extAmt: number; diff: number; crossCount: number; }
 export interface CompareTotals { debitA: number; creditA: number; netA: number; extB: number; diff: number; validExtCount: number; returnExtCount: number; zeroExtCount: number; restoreExtCount: number; }
+
+/** O(1) 조회용 비교 결과 인덱스 맵 7종 */
+export interface CompareIndex {
+  checkByKey: Map<string, CheckItem>;
+  matchByKey: Map<string, MatchedItem>;
+  itemAByKey: Map<string, InternalItem>;
+  itemBByKey: Map<string, ExternalItem>;
+  matchByItemAKey: Map<string, MatchedItem>;
+  matchByItemBKey: Map<string, MatchedItem>;
+  summaryGroupByKey: Map<string, SummaryGroup>;
+}
+
 export interface CompareResult {
   debitsA: InternalItem[]; creditsA: InternalItem[]; listB: ExternalItem[]; returnsB: ExternalItem[];
   zeroListB: ExternalItem[]; matchedList: MatchedItem[]; checkList: CheckItem[];
   summaryGroups: SummaryGroup[]; sameAmtCountMap: Map<number, number>; totals: CompareTotals;
+  index: CompareIndex;
 }
 
 export interface ReviewEntry { checked: boolean; memo: string; }
-export interface ManualPair { keysA?: string[]; keysB?: string[]; keyA: string; keyB: string; kind?: 'RETURN'; }
+export interface ManualPair {
+  id: string;
+  keysA: string[];
+  keysB: string[];
+  kind: 'NORMAL' | 'RETURN';
+}
 export interface ApprovedCrossPair { keyA: string; keyB: string; }
 export interface WorkSnapshotMeta { preset: string; dateFrom: string; dateTo: string; excludedCatsA: string[]; }
 export interface WorkSnapshot {
   type: 'rc_work_snapshot'; savedAt: string; meta?: WorkSnapshotMeta;
-  reviews: Record<string, ReviewEntry | boolean>; manualPairs: ManualPair[];
+  reviews: Record<string, ReviewEntry | boolean>;
+  manualPairs: Array<Partial<ManualPair> & { keyA?: string; keyB?: string }>;
   approvedCross: ApprovedCrossPair[]; undoneKeys: string[];
 }
 
 export type ActiveTab = 'CHECK' | 'MATCH' | 'ZERO';
 export type LookupMode = 'EXT' | 'INT' | 'SAME';
 
-export interface ManualMatchContext {
-  item: CheckItem; wantB: boolean; linkedNorms: Set<string>; catFilter: string;
-  linkedOnly: boolean; days30: boolean; searchQuery: string;
-  sortCol: string; sortDir: 'asc' | 'desc'; selectedKeys: Set<string>;
-  recommendedKeys?: Set<string>;
+export interface SessionState {
+  filesA: UploadedFile[];
+  filesB: UploadedFile[];
+  headersA: HeaderDef[];
+  headersB: HeaderDef[];
+  catsA: string[];
+  catsB: string[];
+  activeCatMap: Record<string, string>;
+  excludedCatsA: Set<string>;
+  settingsDirty: boolean;
 }
-export interface LookupContext {
-  item: CheckItem; mode: LookupMode; days30: boolean; catFilter: string;
-  linkedOnly: boolean; unmatchedOnly: boolean; searchQuery: string;
-  sortCol: string; sortDir: 'asc' | 'desc'; linkedNorms: Set<string>;
+
+export interface WorkState {
+  reviews: Record<string, ReviewEntry>;
+  manualPairs: ManualPair[];
+  approvedCross: ApprovedCrossPair[];
+  undoneKeys: string[];
+}
+
+export interface ViewState {
+  activeTab: ActiveTab;
+  filterCat: string;
+  tabFilter: Record<ActiveTab, string>;
+  searchQuery: string;
+  catMapQuery: string;
+  diffCatsOnly: boolean;
+  uncheckedCatsOnly: boolean;
+  sortCol: string;
+  sortDir: 'asc' | 'desc';
 }
 
 export interface AppState {
-  presets: Record<string, Preset>; currentPreset: string;
-  filesA: UploadedFile[]; filesB: UploadedFile[];
-  headersA: HeaderDef[]; headersB: HeaderDef[];
-  catsA: string[]; catsB: string[];
-  activeCatMap: Record<string, string>; excludedCatsA: Set<string>;
-  result: CompareResult | null; activeTab: ActiveTab;
-  filterCat: string; filterType: string; filterMatchStage: string; filterZeroMode: string;
-  searchQuery: string; catMapQuery: string;
-  diffCatsOnly: boolean; uncheckedCatsOnly: boolean; matchDetailKey: string; settingsDirty: boolean;
-  sortCol: string; sortDir: 'asc' | 'desc';
-  reviews: Record<string, ReviewEntry | boolean>; manualPairs: ManualPair[];
-  approvedCross: ApprovedCrossPair[]; undoneKeys: string[];
-  manualMatchCtx: ManualMatchContext | null; lookupCtx: LookupContext | null;
-  pendingRunAfterUnmapped: boolean;
-  confirmPrimaryCb: (() => void) | null; confirmSecondaryCb: (() => void) | null;
+  presets: Record<string, Preset>;
+  currentPreset: string;
+  session: SessionState;
+  work: WorkState;
+  view: ViewState;
+  result: CompareResult | null;
 }
