@@ -29,7 +29,6 @@ function makeInput(
 
 describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () => {
   it('P2-1: 사무용품비 품목별 3건(5천+1만+2만=3만5천) 및 동일 발의번호 6건 합산 → 외부 1건 양방향 추론', () => {
-    // 1) enableSubset=false 상태에서 3건(5000+10000+20000) -> 35000원 추론 확인
     const res3 = executeComparison(
       makeInput(
         [
@@ -50,7 +49,6 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
     expect(intItem?.diagnostics?.[0]?.code).toBe('ITEMIZED_BUNDLE');
     expect(intItem?.diagnostics?.[0]?.baseCheckKey).toBe(extItem?.key);
 
-    // 2) 자동 4단계 상한(4건)을 초과하는 6건 품목 합산도 동일 발의번호로 즉시 포착
     const sixItems = [1000, 2000, 3000, 4000, 5000, 6000].map((amt, i) => ({
       발의일자: '2026-04-05', 종비용: '사무용품비', 적요: `품목_${i + 1}`, 차변: amt, 대변: 0, 발의번호: 'V-200'
     }));
@@ -110,5 +108,36 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
     expect(matched?.confidence?.level).toBe('REVIEW');
     const dupItems = res.checkList.filter((x) => (x.duplicateCount || 0) >= 2);
     expect(dupItems).toHaveLength(2);
+  });
+
+  it('P2-6: 출장비 적요에 "외 N명"이 있으면 (1 + N)건까지 정상으로 인정하고 초과 시에만 중복 의심 표시', () => {
+    const trip2Desc = '[국내출장] 정다혜 외 1명 / 대전-대전 / 공공데이터 분석';
+    const trip3Desc = '[국내출장] 홍길동 외 2명 / 대전-서울 / 공동연구 협의';
+    const tripOverDesc = '[국내출장] 김철수 외 2명 / 대전-부산 / 현장 점검';
+
+    const rowsA = [
+      // 외 1명 -> 2건 (정상)
+      { 발의일자: '2026-03-10', 종비용: '국내출장비', 적요: trip2Desc, 차변: 20000, 대변: 0, 발의번호: 'C1' },
+      { 발의일자: '2026-03-10', 종비용: '국내출장비', 적요: trip2Desc, 차변: 20000, 대변: 0, 발의번호: 'C2' },
+      // 외 2명 -> 3건 (정상)
+      { 발의일자: '2026-03-11', 종비용: '국내출장비', 적요: trip3Desc, 차변: 30000, 대변: 0, 발의번호: 'C3' },
+      { 발의일자: '2026-03-11', 종비용: '국내출장비', 적요: trip3Desc, 차변: 30000, 대변: 0, 발의번호: 'C4' },
+      { 발의일자: '2026-03-11', 종비용: '국내출장비', 적요: trip3Desc, 차변: 30000, 대변: 0, 발의번호: 'C5' },
+      // 외 2명 -> 4건 (3건 초과이므로 중복 의심!)
+      { 발의일자: '2026-03-12', 종비용: '국내출장비', 적요: tripOverDesc, 차변: 25000, 대변: 0, 발의번호: 'C6' },
+      { 발의일자: '2026-03-12', 종비용: '국내출장비', 적요: tripOverDesc, 차변: 25000, 대변: 0, 발의번호: 'C7' },
+      { 발의일자: '2026-03-12', 종비용: '국내출장비', 적요: tripOverDesc, 차변: 25000, 대변: 0, 발의번호: 'C8' },
+      { 발의일자: '2026-03-12', 종비용: '국내출장비', 적요: tripOverDesc, 차변: 25000, 대변: 0, 발의번호: 'C9' }
+    ];
+    const rowsB = rowsA.map((r) => ({
+      사용일자: r.발의일자, 등록일자: r.발의일자, 세부항목: '출장비', 품목: r.적요,
+      사용금액: r.차변, 이체상태: '완료', 복원공급금액: 0
+    }));
+
+    const res = executeComparison(makeInput(rowsA, rowsB));
+    const dupMatches = res.matchedList.filter((m) => (m.duplicateCount || 0) >= 2);
+    expect(res.matchedList).toHaveLength(9);
+    expect(dupMatches).toHaveLength(4);
+    expect(dupMatches.every((m) => m.descA === tripOverDesc && m.duplicateCount === 4)).toBe(true);
   });
 });
