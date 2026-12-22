@@ -19,15 +19,25 @@ export function openMatchDetailModal(matchKey: string): void {
   if (!m) return;
   currentMatchDetailKey = m.key;
 
-  if ($('matchDetailStageBadge')) $('matchDetailStageBadge')!.textContent = m.stage;
-  if ($('matchDetailSub')) $('matchDetailSub')!.textContent = `내부 ${fmtWon(m.amt)} ↔ 외부 ${fmtWon(m.amtB)}`;
-
   const { itemAByKey, itemBByKey } = res.index;
   const keysA = m.keysA?.length ? m.keysA : (m.keyA ? [m.keyA] : []);
   const keysB = m.keysB?.length ? m.keysB : (m.keyB ? [m.keyB] : []);
   const itemsA = keysA.map((k) => itemAByKey.get(k)).filter((x): x is NonNullable<typeof x> => Boolean(x));
   const creditItem = m.keyC ? itemAByKey.get(m.keyC) : null;
-  const itemsB = keysB.map((k) => itemBByKey.get(k)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const offsetCredits = m.isInternalOffset
+    ? keysB.map((k) => itemAByKey.get(k)).filter((x): x is NonNullable<typeof x> => Boolean(x))
+    : [];
+  const itemsB = m.isInternalOffset
+    ? []
+    : keysB.map((k) => itemBByKey.get(k)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+  const offsetCreditSum = offsetCredits.reduce((s, x) => s + x.amt, 0);
+  if ($('matchDetailStageBadge')) $('matchDetailStageBadge')!.textContent = m.stage;
+  if ($('matchDetailSub')) {
+    $('matchDetailSub')!.textContent = m.isInternalOffset
+      ? `내부 차변 ${fmtWon(m.amt)} ↔ 내부 대변 ${fmtWon(offsetCreditSum)}`
+      : `내부 ${fmtWon(m.amt)} ↔ 외부 ${fmtWon(m.amtB)}`;
+  }
 
   const cardsA = itemsA.map((a) => `
     <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/40 flex items-start justify-between gap-3">
@@ -62,7 +72,22 @@ export function openMatchDetailModal(matchKey: string): void {
 
   const secA = cardsA.length ? cardsA.join('') : `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600">${escapeHtml(m.descA)}</div>`;
   const secB = m.isInternalOffset
-    ? `<div class="p-3 rounded-xl border border-purple-200 bg-purple-50/40"><div class="font-bold text-purple-900">내부 대변 상쇄 건</div><div class="text-slate-700 mt-0.5">${escapeHtml(m.descB)} (${escapeHtml(m.dateB || '-')})</div></div>`
+    ? (offsetCredits.length
+      ? offsetCredits.map((c) => `
+          <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/40 flex items-start justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">상쇄 대변</span>
+                <span class="font-bold text-purple-900">${escapeHtml(c.catA)}</span>
+                <span class="text-slate-500 tabular-nums">${escapeHtml(c.date || '-')}</span>
+                ${renderVoucherCopyBtn(c.voucher)}
+              </div>
+              <div class="text-slate-700">${escapeHtml(c.desc)}</div>
+            </div>
+            <div class="font-extrabold text-purple-900 tabular-nums whitespace-nowrap">-${fmtWon(c.amt)}</div>
+          </div>
+        `).join('')
+      : `<div class="p-3 rounded-xl border border-purple-200 bg-purple-50/40"><div class="font-bold text-purple-900">내부 대변 상쇄 건</div><div class="text-slate-700 mt-0.5">${escapeHtml(m.descB)} (${escapeHtml(m.dateB || '-')})</div></div>`)
     : (itemsB.length
       ? itemsB.map((b) => `
           <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-start justify-between gap-3">
@@ -83,10 +108,11 @@ export function openMatchDetailModal(matchKey: string): void {
       : `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600">${escapeHtml(m.descB)}</div>`);
 
   const cntA = itemsA.length + (creditItem ? 1 : 0);
+  const cntB = m.isInternalOffset ? offsetCredits.length : itemsB.length;
   if ($('matchDetailBody')) {
     $('matchDetailBody')!.innerHTML = `
       <div class="space-y-2"><div class="font-extrabold text-blue-900">A. 내부 각계정원장 (${cntA || 1}건)</div>${secA}</div>
-      <div class="space-y-2"><div class="font-extrabold text-emerald-900">${m.isInternalOffset ? 'B. 내부 상쇄 상대 내역' : `B. 외부 연구비 시스템 (${itemsB.length || 1}건)`}</div>${secB}</div>
+      <div class="space-y-2"><div class="font-extrabold ${m.isInternalOffset ? 'text-purple-900' : 'text-emerald-900'}">${m.isInternalOffset ? `B. 내부 상쇄 대변 내역 (${cntB || 1}건)` : `B. 외부 연구비 시스템 (${cntB || 1}건)`}</div>${secB}</div>
     `;
   }
   $('matchDetailModal')?.classList.remove('hidden');
