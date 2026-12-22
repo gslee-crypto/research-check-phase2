@@ -95,7 +95,6 @@ function detectItemizedBundles(ctx: DiagContext): void {
   const bundledA = new Set<string>();
   const bundledB = new Set<string>();
 
-  // 1-A. 동일 발의번호 N건 합계 = 외부 1건
   const byVoucher = new Map<string, CheckItem[]>();
   for (const a of ctx.onlyA) {
     const v = a.voucher.trim();
@@ -114,7 +113,6 @@ function detectItemizedBundles(ctx: DiagContext): void {
     if (matchB) attachBundlePairHints(grp, matchB, grp[0].voucher.trim(), bundledA, bundledB);
   }
 
-  // 1-B. 동일일자 합산(무제한) 또는 ±14일 우선 30건 풀에서 2~10건 부분합(N:1)
   for (const b of ctx.onlyB) {
     if (bundledB.has(b.key)) continue;
     const n = ctx.normMap.get(b.key) || '';
@@ -144,7 +142,6 @@ function detectItemizedBundles(ctx: DiagContext): void {
     if (foundA) attachBundlePairHints(foundA, b, '', bundledA, bundledB);
   }
 
-  // 1-C. 역방향 1:N (내부 1건 = 외부 2~10건 합산)
   for (const a of ctx.onlyA) {
     if (bundledA.has(a.key)) continue;
     const n = ctx.normMap.get(a.key) || '';
@@ -234,7 +231,7 @@ function detectCancelledExt(ctx: DiagContext, zeroListB: ExternalItem[], opts: M
   }
 }
 
-/** 5) REFUND_NEAR (Set 기반 O(1) 부분 반납 조회 + 내부 대변/차변 highlightKey 연동) */
+/** 5) REFUND_NEAR (Set 기반 O(1) 부분 반납 조회 + 수동 내부 상쇄 원클릭 연동) */
 function detectRefundNear(ctx: DiagContext): void {
   const creditByCatAmt = new Map<string, CheckItem>();
   const creditNormAmtSet = new Set<string>();
@@ -253,15 +250,15 @@ function detectRefundNear(ctx: DiagContext): void {
       const gapTxt = gap === 9999 ? '일자 미상' : `${gap}일 차`;
       pushHint(a, {
         code: 'REFUND_NEAR', label: `내부 동일 대변 존재 (${gapTxt})`,
-        detail: `같은 비목에 동일 금액 대변('${sameCredit.desc}', ${sameCredit.date || '-'})이 있습니다. 클릭 시 해당 대변을 최상단에 강조 조회합니다.`,
+        detail: `같은 비목에 동일 금액 대변('${sameCredit.desc}', ${sameCredit.date || '-'})이 있습니다. 클릭 시 수동 내부 상쇄 창이 열립니다.`,
         memoText: `내부 반납 상쇄 확인 필요 (${sameCredit.date || ''} 대변)`,
-        actionType: 'LOOKUP_INT', highlightKey: sameCredit.keyA
+        actionType: 'MANUAL_OFFSET', baseCheckKey: a.key, preselectKeys: [sameCredit.key], highlightKey: sameCredit.keyA
       });
       pushHint(sameCredit, {
         code: 'REFUND_NEAR', label: `내부 동일 차변 존재 (${gapTxt})`,
-        detail: `같은 비목에 동일 금액 차변('${a.desc}', ${a.date || '-'})이 있습니다. 클릭 시 해당 차변을 최상단에 강조 조회합니다.`,
+        detail: `같은 비목에 동일 금액 차변('${a.desc}', ${a.date || '-'})이 있습니다. 클릭 시 수동 내부 상쇄 창이 열립니다.`,
         memoText: `내부 지출 반납 상쇄 확인 필요 (${a.date || ''} 차변)`,
-        actionType: 'LOOKUP_INT', highlightKey: a.keyA
+        actionType: 'MANUAL_OFFSET', baseCheckKey: sameCredit.key, preselectKeys: [a.key], highlightKey: a.keyA
       });
     } else {
       const partialB = (ctx.onlyBByNorm.get(nA) || []).find((b) => {
@@ -360,12 +357,13 @@ export function attachDuplicateWarnings(
   const sigCountA = new Map<string, number>();
   const sigLimitA = new Map<string, number>();
   const keyToSigA = new Map<string, string>();
+  const debitByKey = new Map<string, InternalItem>();
 
   for (const a of debitsA) {
+    debitByKey.set(a.key, a);
     const cleanDesc = a.desc.replace(/\s+/g, '').toLowerCase();
     const voucherKey = a.voucher.trim().toLowerCase();
     if (!a.date || cleanDesc.length < 2 || DUPLICATE_EXEMPT_CAT_RE.test(a.catA)) continue;
-    // 발의번호가 다르면 별도 건으로 취급 (둘 다 비어 있을 때만 동일 발의번호로 간주)
     const sig = `A|${a.date}|${a.catA}|${a.amt}|${cleanDesc}|${voucherKey}`;
     keyToSigA.set(a.key, sig);
     sigCountA.set(sig, (sigCountA.get(sig) || 0) + 1);
@@ -386,6 +384,27 @@ export function attachDuplicateWarnings(
     if (!sigLimitB.has(sig)) sigLimitB.set(sig, getExpectedDuplicateLimit(b.catB, b.desc));
   }
 
+  // [H-1] 일치 내역에서 일반 비목(limit === 1)의 외부 건들이 서로 다른 내부 발의번호로 모두 정상 매칭된 경우 dupB 오탐 억제
+  const sigBMatchedVouchers = new Map<string, Set<string>>();
+  const sigBMatchedCount = new Map<string, number>();
+  for (const m of matchedList) {
+    if (m.isInternalOffset) continue;
+    const keysA = m.keysA?.length ? m.keysA : (m.keyA ? [m.keyA] : []);
+    const keysB = m.keysB?.length ? m.keysB : (m.keyB ? [m.keyB] : []);
+    const vouchers = keysA.map((k) => debitByKey.get(k)?.voucher.trim().toLowerCase() || '').filter(Boolean);
+    const vSig = vouchers.length ? Array.from(new Set(vouchers)).sort().join(',') : '';
+    for (const kb of keysB) {
+      const sigB = keyToSigB.get(kb);
+      if (!sigB) continue;
+      sigBMatchedCount.set(sigB, (sigBMatchedCount.get(sigB) || 0) + 1);
+      if (vSig) {
+        let set = sigBMatchedVouchers.get(sigB);
+        if (!set) { set = new Set(); sigBMatchedVouchers.set(sigB, set); }
+        set.add(vSig);
+      }
+    }
+  }
+
   const dupA = (k: string) => {
     const sig = keyToSigA.get(k);
     if (!sig) return 0;
@@ -393,16 +412,22 @@ export function attachDuplicateWarnings(
     const limit = sigLimitA.get(sig) || 1;
     return cnt > limit ? cnt : 0;
   };
-  const dupB = (k: string) => {
+  const dupB = (k: string, allowVoucherSuppress = false) => {
     const sig = keyToSigB.get(k);
     if (!sig) return 0;
     const cnt = sigCountB.get(sig) || 0;
     const limit = sigLimitB.get(sig) || 1;
-    return cnt > limit ? cnt : 0;
+    if (cnt <= limit) return 0;
+    if (allowVoucherSuppress && limit === 1) {
+      const matchedCnt = sigBMatchedCount.get(sig) || 0;
+      const distinctVouchers = sigBMatchedVouchers.get(sig)?.size || 0;
+      if (matchedCnt === cnt && distinctVouchers === cnt) return 0;
+    }
+    return cnt;
   };
 
   for (const item of checkList) {
-    const cnt = Math.max(item.keyA ? dupA(item.keyA) : 0, item.keyB ? dupB(item.keyB) : 0);
+    const cnt = Math.max(item.keyA ? dupA(item.keyA) : 0, item.keyB ? dupB(item.keyB, false) : 0);
     if (cnt >= 2) item.duplicateCount = cnt;
   }
   for (const m of matchedList) {
@@ -411,7 +436,7 @@ export function attachDuplicateWarnings(
     const keysB = m.keysB?.length ? m.keysB : (m.keyB ? [m.keyB] : []);
     let maxCnt = 0;
     keysA.forEach((k) => { maxCnt = Math.max(maxCnt, dupA(k)); });
-    keysB.forEach((k) => { maxCnt = Math.max(maxCnt, dupB(k)); });
+    keysB.forEach((k) => { maxCnt = Math.max(maxCnt, dupB(k, true)); });
     if (maxCnt >= 2) m.duplicateCount = maxCnt;
   }
 }
