@@ -2,6 +2,7 @@ import type {
   ActiveTab,
   AppState,
   ManualPair,
+  ManualPairKind,
   ReviewEntry,
   WorkSnapshot,
   WorkSnapshotMeta
@@ -18,7 +19,7 @@ let manualPairSeq = 0;
 export function createManualPair(
   keysA: string[],
   keysB: string[],
-  kind: 'NORMAL' | 'RETURN' = 'NORMAL'
+  kind: ManualPairKind = 'NORMAL'
 ): ManualPair {
   return {
     id: `mp_${Date.now()}_${++manualPairSeq}`,
@@ -59,11 +60,12 @@ export function normalizeManualPairs(raw: unknown): ManualPair[] {
       ? Array.from(new Set(p.keysB.map(String).filter(Boolean)))
       : (p.keyB ? [String(p.keyB)] : []);
     if (!keysA.length || !keysB.length) return;
+    const kind: ManualPairKind = p.kind === 'RETURN' ? 'RETURN' : (p.kind === 'OFFSET' ? 'OFFSET' : 'NORMAL');
     out.push({
       id: typeof p.id === 'string' && p.id ? p.id : `mp_leg_${idx}_${++manualPairSeq}`,
       keysA,
       keysB,
-      kind: p.kind === 'RETURN' ? 'RETURN' : 'NORMAL'
+      kind
     });
   });
   return out;
@@ -150,18 +152,22 @@ export function resetSessionAndView(): void {
   state.result = null;
 }
 
-function readActiveTabs(storage: Storage, nowMs: number): Record<string, number> {
+function readTabsWithLastHeartbeat(storage: Storage, nowMs: number): { active: Record<string, number>; lastHeartbeat: number } {
   try {
     const raw = storage.getItem(STORAGE_ACTIVE_TABS_KEY);
-    if (!raw) return {};
+    if (!raw) return { active: {}, lastHeartbeat: 0 };
     const parsed = JSON.parse(raw) as Record<string, number>;
-    const clean: Record<string, number> = {};
+    const active: Record<string, number> = {};
+    let lastHeartbeat = 0;
     Object.keys(parsed).forEach((k) => {
-      if (typeof parsed[k] === 'number' && nowMs - parsed[k] <= TAB_STALE_MS) clean[k] = parsed[k];
+      const ts = parsed[k];
+      if (typeof ts !== 'number' || !Number.isFinite(ts)) return;
+      if (ts > lastHeartbeat) lastHeartbeat = ts;
+      if (nowMs - ts <= TAB_STALE_MS) active[k] = ts;
     });
-    return clean;
+    return { active, lastHeartbeat };
   } catch {
-    return {};
+    return { active: {}, lastHeartbeat: 0 };
   }
 }
 
@@ -172,19 +178,24 @@ function writeActiveTabs(storage: Storage, map: Record<string, number>): void {
   } catch { /* ignore */ }
 }
 
-/** 마지막 탭이 닫힌 지 3분(WORK_TTL_MS)이 지났으면 임시 작업 기록을 즉시 완전 파기 */
+/**
+ * 마지막 탭이 닫힌 지 3분(WORK_TTL_MS)이 지났으면 임시 작업 기록을 즉시 완전 파기
+ * - 정상 종료(closedAt)뿐만 아니라 강제 종료·크래시(pagehide 미발생) 시에도 마지막 하트비트(lastHeartbeat)로 만료 판정
+ */
 export function checkAndPurgeExpiredWork(storage: Storage, nowMs = Date.now()): boolean {
   try {
-    const active = readActiveTabs(storage, nowMs);
+    const { active, lastHeartbeat } = readTabsWithLastHeartbeat(storage, nowMs);
     delete active[TAB_ID];
     const hasOtherActiveTab = Object.keys(active).length > 0;
     const closedRaw = storage.getItem(STORAGE_WORK_CLOSED_AT_KEY);
     const closedAt = closedRaw ? parseInt(closedRaw, 10) : 0;
+    const lastSeenAt = closedAt > 0 ? closedAt : lastHeartbeat;
     const hadWork = Boolean(storage.getItem(STORAGE_WORK_KEY));
 
-    if (!hasOtherActiveTab && closedAt > 0 && nowMs - closedAt >= WORK_TTL_MS) {
+    if (!hasOtherActiveTab && lastSeenAt > 0 && nowMs - lastSeenAt >= WORK_TTL_MS) {
       storage.removeItem(STORAGE_WORK_KEY);
       storage.removeItem(STORAGE_WORK_CLOSED_AT_KEY);
+      storage.removeItem(STORAGE_ACTIVE_TABS_KEY);
       return hadWork;
     }
     storage.removeItem(STORAGE_WORK_CLOSED_AT_KEY);
@@ -197,16 +208,16 @@ export function checkAndPurgeExpiredWork(storage: Storage, nowMs = Date.now()): 
 export function initWorkSession(): { expired: boolean } {
   const now = Date.now();
   const expired = checkAndPurgeExpiredWork(localStorage, now);
-  const active = readActiveTabs(localStorage, now);
+  const { active } = readTabsWithLastHeartbeat(localStorage, now);
   active[TAB_ID] = now;
   writeActiveTabs(localStorage, active);
 
   if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer);
   heartbeatTimer = window.setInterval(() => {
     const t = Date.now();
-    const m = readActiveTabs(localStorage, t);
-    m[TAB_ID] = t;
-    writeActiveTabs(localStorage, m);
+    const { active: cur } = readTabsWithLastHeartbeat(localStorage, t);
+    cur[TAB_ID] = t;
+    writeActiveTabs(localStorage, cur);
   }, 15_000);
 
   if (!expired) loadWorkTemp();
@@ -216,7 +227,7 @@ export function initWorkSession(): { expired: boolean } {
 export function markTabClosing(): void {
   try {
     const now = Date.now();
-    const active = readActiveTabs(localStorage, now);
+    const { active } = readTabsWithLastHeartbeat(localStorage, now);
     delete active[TAB_ID];
     writeActiveTabs(localStorage, active);
     if (Object.keys(active).length === 0) {
