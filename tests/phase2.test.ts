@@ -145,4 +145,43 @@ describe('Phase 2 지능화 엔진 (P2-1 · P2-3 · P2-4 · P2-6) 검증', () =>
     expect(dupMatches).toHaveLength(4);
     expect(dupMatches.every((m) => m.descA === tripOverDesc && m.duplicateCount === 4)).toBe(true);
   });
+
+  it('Step R1 [H-1]: 일반 비목에서 발의번호가 다른 2건이 외부와 1:1 매칭되어도 일치 내역 dupB 오탐이 발생하지 않는다', () => {
+    const rowsA = [
+      { 발의일자: '2026-06-29', 종비용: '회의비', 적요: 'Anaconda Business Subscription', 차변: 999900, 대변: 0, 발의번호: 'C20260907-01321' },
+      { 발의일자: '2026-06-29', 종비용: '회의비', 적요: 'Anaconda Business Subscription', 차변: 999900, 대변: 0, 발의번호: 'C20260907-01325' }
+    ];
+    const rowsB = [
+      { 사용일자: '2026-06-29', 등록일자: '2026-06-29', 세부항목: '회의비', 품목: 'Anaconda Business Subscription', 사용금액: 999900, 이체상태: '완료', 복원공급금액: 0 },
+      { 사용일자: '2026-06-29', 등록일자: '2026-06-29', 세부항목: '회의비', 품목: 'Anaconda Business Subscription', 사용금액: 999900, 이체상태: '완료', 복원공급금액: 0 }
+    ];
+    const res = executeComparison(makeInput(rowsA, rowsB));
+    expect(res.matchedList).toHaveLength(2);
+    expect(res.matchedList.filter((m) => (m.duplicateCount || 0) >= 2)).toHaveLength(0);
+  });
+
+  it('Step R1 [H-3]: 자동 내부 상쇄는 비활성화되어 있고, 수동 내부 상쇄(OFFSET) 지정 시에만 상쇄·인덱싱된다', () => {
+    const rowsA = [
+      { 발의일자: '2026-07-28', 종비용: '국내출장비', 적요: '[국내출장] 정다혜 외 0명', 차변: 20000, 대변: 0, 발의번호: 'V-A1' },
+      { 발의일자: '2026-08-04', 종비용: '국내출장비', 적요: '[대변] 정다혜 출장취소', 차변: 0, 대변: 20000, 발의번호: 'V-C1' }
+    ];
+    const baseInput = makeInput(rowsA, []);
+    const autoRes = executeComparison(baseInput);
+    expect(autoRes.matchedList).toHaveLength(0);
+    expect(autoRes.checkList).toHaveLength(2);
+    expect(autoRes.checkList.find((x) => x.type === 'ONLY_A')?.diagnostics?.[0]?.actionType).toBe('MANUAL_OFFSET');
+
+    const debitKey = autoRes.debitsA[0].key;
+    const creditKey = autoRes.creditsA[0].key;
+    const manualRes = executeComparison({
+      ...baseInput,
+      manualPairs: [{ id: 'mp_off_1', keysA: [debitKey], keysB: [creditKey], kind: 'OFFSET' }]
+    });
+    expect(manualRes.checkList).toHaveLength(0);
+    expect(manualRes.matchedList).toHaveLength(1);
+    expect(manualRes.matchedList[0].isInternalOffset).toBe(true);
+    expect(manualRes.matchedList[0].amtB).toBe(0);
+    expect(manualRes.index.matchByItemAKey.get(debitKey)).toBe(manualRes.matchedList[0]);
+    expect(manualRes.index.matchByItemAKey.get(creditKey)).toBe(manualRes.matchedList[0]);
+  });
 });
