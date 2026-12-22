@@ -24,7 +24,7 @@ export interface DiagnosticHint {
   label: string;
   detail: string;
   memoText: string;
-  actionType: 'MANUAL_MATCH' | 'LOOKUP_EXT' | 'LOOKUP_INT';
+  actionType: 'MANUAL_MATCH' | 'MANUAL_OFFSET' | 'LOOKUP_EXT' | 'LOOKUP_INT';
   baseCheckKey?: string;
   preselectKeys?: string[];
   highlightKey?: string;
@@ -80,11 +80,12 @@ export interface CompareResult {
 }
 
 export interface ReviewEntry { checked: boolean; memo: string; }
+export type ManualPairKind = 'NORMAL' | 'RETURN' | 'OFFSET';
 export interface ManualPair {
   id: string;
   keysA: string[];
   keysB: string[];
-  kind: 'NORMAL' | 'RETURN';
+  kind: ManualPairKind;
 }
 export interface ApprovedCrossPair { keyA: string; keyB: string; }
 export interface WorkSnapshotMeta { preset: string; dateFrom: string; dateTo: string; excludedCatsA: string[]; }
