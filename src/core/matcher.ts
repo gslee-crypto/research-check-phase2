@@ -229,6 +229,36 @@ function applyManualAndApproved(
   addCross: (nA: string, nB: string) => void
 ): void {
   manualPairs.forEach((p, idx) => {
+    if (p.kind === 'OFFSET') {
+      const debits = p.keysA.map((k) => debitByKey.get(k)).filter((x): x is InternalItem => Boolean(x && !x.matched));
+      const credits = p.keysB.map((k) => creditByKey.get(k)).filter((x): x is InternalItem => Boolean(x && !x.matched));
+      if (!debits.length || !credits.length) return;
+      debits.forEach((x) => { x.matched = true; });
+      credits.forEach((x) => { x.matched = true; });
+
+      const sumD = debits.reduce((s, x) => s + x.amt, 0);
+      const sumC = credits.reduce((s, x) => s + x.amt, 0);
+      const uniqCatsA = Array.from(new Set(debits.map((x) => x.catA)));
+      const fullA = debits.map((x) => `${x.desc} (${fmtWon(x.amt)})`).join(' + ');
+      const fullC = credits.map((x) => `${x.desc} (${fmtWon(x.amt)})`).join(' + ');
+      const sumDescA = debits.length >= 4 ? `${debits[0].desc} 외 ${debits.length - 1}건 (총 ${debits.length}건)` : (debits.length > 1 ? fullA : debits[0].desc);
+      const sumDescC = credits.length >= 4 ? `${credits[0].desc} 외 ${credits.length - 1}건 (총 ${credits.length}건)` : (credits.length > 1 ? fullC : credits[0].desc);
+      const ratio = debits.length > 1 || credits.length > 1 ? ` (${debits.length}:${credits.length})` : '';
+
+      matchedList.push({
+        key: `M_OFF_${p.id}_${debits[0].key}`, manualId: p.id, manualIdx: idx, isReturnManual: false,
+        stage: `수동 내부 상쇄${ratio}`, stageCode: 'MANUAL', isInternalOffset: true, isCross: false,
+        date: debits[0].date, dateB: credits[0].date, regDateB: '',
+        catA: uniqCatsA.join(', '), catsA: uniqCatsA, catB: '(수동 내부 상쇄)', groupKey: debits[0].catB || debits[0].catA,
+        voucher: [...debits, ...credits].map((x) => x.voucher).filter(Boolean).join(', '),
+        descA: sumDescA, descATitle: fullA,
+        descB: `[대변 상쇄] ${sumDescC}${sumD !== sumC ? ` (차액 ${fmtWon(sumD - sumC)})` : ''}`, descBTitle: fullC,
+        amt: sumD, amtB: 0, restoreAmtB: 0,
+        keyA: debits[0].key, keyB: credits[0].key, keysA: debits.map((x) => x.key), keysB: credits.map((x) => x.key)
+      });
+      return;
+    }
+
     const isRet = p.kind === 'RETURN';
     const itemsA = p.keysA.map((k) => (isRet ? creditByKey : debitByKey).get(k)).filter((x): x is InternalItem => Boolean(x && !x.matched));
     const itemsB = p.keysB.map((k) => (isRet ? returnByKey : extByKey).get(k)).filter((x): x is ExternalItem => Boolean(x && !x.matched));
@@ -489,8 +519,13 @@ function buildCompareIndex(
     if (m.keyA) matchByItemAKey.set(m.keyA, m);
     if (m.keyC) matchByItemAKey.set(m.keyC, m);
     m.keysA?.forEach((k) => matchByItemAKey.set(k, m));
-    if (m.keyB) matchByItemBKey.set(m.keyB, m);
-    m.keysB?.forEach((k) => matchByItemBKey.set(k, m));
+    if (m.isInternalOffset) {
+      if (m.keyB) matchByItemAKey.set(m.keyB, m);
+      m.keysB?.forEach((k) => matchByItemAKey.set(k, m));
+    } else {
+      if (m.keyB) matchByItemBKey.set(m.keyB, m);
+      m.keysB?.forEach((k) => matchByItemBKey.set(k, m));
+    }
   }
 
   return {
@@ -549,7 +584,7 @@ export function executeComparison(input: CompareInput): CompareResult {
   );
 
   matchStage0Returns(creditsA, returnsB, isUndone, matchedList);
-  // 자동 내부 상쇄(1단계·1-2차) 비활성화: 출장 취소/반납 오상쇄 방지를 위해 확인 필요 탭에서 직접 검토·연계
+  // 자동 내부 상쇄(1단계·1-2차) 비활성화: 사용자가 필요 시 수동 내부 상쇄(OFFSET)로 직접 연계
   matchStage2Exact(debitsA, listB, input.opts, isUndone, matchedList);
   matchStage3RefundDeduct(debitsA, creditsA, listB, input.opts, isUndone, matchedList);
   if (input.opts.enableSubset) matchStage4Subset(debitsA, listB, isUndone, matchedList);
