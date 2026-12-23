@@ -1,4 +1,4 @@
-import type { ActiveTab, CheckItem, DiagnosticHint, ExternalItem, MatchedItem } from '../types';
+import type { ActiveTab, CheckItem, CompareResult, DiagnosticHint, ExternalItem, MatchedItem } from '../types';
 import { getMemo, getTabFilter, isChecked, saveWorkTemp, setReview, setTabFilter, state } from '../state/store';
 import { fmtWon, getMinDateGap, normCat } from '../utils/format';
 import { compareDateStr, compareKorean, sortArrow, toggleSort } from '../utils/sort';
@@ -20,7 +20,62 @@ interface CheckRowFlags {
   hasOnlyA: boolean;
 }
 
-let cachedCheckFlags: CheckRowFlags = { hasReturnB: false, hasCreditA: false, hasOnlyA: false };
+interface DetailBaseCache {
+  resultRef: CompareResult | null;
+  filterCat: string;
+  searchQuery: string;
+  baseCheck: CheckItem[];
+  baseMatch: MatchedItem[];
+  baseZero: ExternalItem[];
+  flags: CheckRowFlags;
+}
+
+let baseCache: DetailBaseCache = {
+  resultRef: null,
+  filterCat: '',
+  searchQuery: '',
+  baseCheck: [],
+  baseMatch: [],
+  baseZero: [],
+  flags: { hasReturnB: false, hasCreditA: false, hasOnlyA: false }
+};
+
+export function invalidateDetailBaseCache(): void {
+  baseCache.resultRef = null;
+}
+
+function getOrBuildBaseCache(res: CompareResult): DetailBaseCache {
+  const filterCat = state.view.filterCat;
+  const searchQuery = state.view.searchQuery.trim().toLowerCase();
+  if (
+    baseCache.resultRef === res &&
+    baseCache.filterCat === filterCat &&
+    baseCache.searchQuery === searchQuery
+  ) {
+    return baseCache;
+  }
+
+  let hasReturnB = false;
+  let hasCreditA = false;
+  let hasOnlyA = false;
+  for (const x of res.checkList) {
+    if (x.type === 'RETURN_B') hasReturnB = true;
+    else if (x.type === 'CREDIT_A') hasCreditA = true;
+    else if (x.type === 'ONLY_A') hasOnlyA = true;
+    if (hasReturnB && hasCreditA && hasOnlyA) break;
+  }
+
+  baseCache = {
+    resultRef: res,
+    filterCat,
+    searchQuery,
+    baseCheck: res.checkList.filter((x) => matchesCatFilter(x, 'CHECK') && matchesSearch(x, searchQuery)),
+    baseMatch: res.matchedList.filter((x) => matchesCatFilter(x, 'MATCH') && matchesSearch(x, searchQuery)),
+    baseZero: res.zeroListB.filter((x) => matchesCatFilter(x, 'ZERO') && matchesSearch(x, searchQuery)),
+    flags: { hasReturnB, hasCreditA, hasOnlyA }
+  };
+  return baseCache;
+}
 
 type SearchableItem = {
   key?: string; date?: string; dateB?: string; regDate?: string; regDateB?: string;
@@ -105,9 +160,9 @@ function passesTabFilter(tab: ActiveTab, item: CheckItem | MatchedItem | Externa
 export function getFilteredCheckList(): CheckItem[] {
   const res = state.result;
   if (!res) return [];
-  const q = state.view.searchQuery.trim().toLowerCase();
+  const { baseCheck } = getOrBuildBaseCache(res);
   const f = getTabFilter('CHECK');
-  return res.checkList.filter((x) => matchesCatFilter(x, 'CHECK') && matchesSearch(x, q) && passesTabFilter('CHECK', x, f));
+  return f === 'ALL' ? baseCheck : baseCheck.filter((x) => passesTabFilter('CHECK', x, f));
 }
 
 function sortRows<T extends { amt?: number; date?: string; regDate?: string; catA?: string; catB?: string }>(list: T[]): T[] {
@@ -173,12 +228,12 @@ export function renderTypeChipsBar(precomputedBase?: Array<CheckItem | MatchedIt
   const bar = $('typeChipsBar');
   const res = state.result;
   if (!bar || !res) { bar?.classList.add('hidden'); return; }
-  const q = state.view.searchQuery.trim().toLowerCase();
+  const cache = precomputedBase ? null : getOrBuildBaseCache(res);
   const tab = state.view.activeTab;
   const cur = getTabFilter(tab);
 
   if (tab === 'CHECK') {
-    const base = (precomputedBase as CheckItem[] | undefined) || res.checkList.filter((x) => matchesCatFilter(x, 'CHECK') && matchesSearch(x, q));
+    const base = (precomputedBase as CheckItem[] | undefined) || cache!.baseCheck;
     if (!base.length) { bar.classList.add('hidden'); return; }
     const counts: Record<string, number> = { ALL: base.length, UNCHECKED: 0, CHECKED: 0, HAS_DIAG: 0, HAS_DUP: 0, HAS_MEMO: 0, ONLY_A: 0, ONLY_B: 0, CAT_MISMATCH: 0, CREDIT_A: 0, RETURN_B: 0 };
     base.forEach((x) => {
@@ -210,7 +265,7 @@ export function renderTypeChipsBar(precomputedBase?: Array<CheckItem | MatchedIt
     bar.innerHTML = renderGroupedChips('빠른 필터', 'data-type-chip', groups, counts, cur);
     bar.classList.remove('hidden');
   } else if (tab === 'MATCH') {
-    const base = (precomputedBase as MatchedItem[] | undefined) || res.matchedList.filter((x) => matchesCatFilter(x, 'MATCH') && matchesSearch(x, q));
+    const base = (precomputedBase as MatchedItem[] | undefined) || cache!.baseMatch;
     if (!base.length) { bar.classList.add('hidden'); return; }
     const counts: Record<string, number> = { ALL: base.length, REVIEW: 0, HAS_DUP: 0, MANUAL: 0, APPROVED: 0, STAGE0: 0, STAGE2: 0, STAGE3: 0, STAGE4: 0 };
     base.forEach((x) => {
@@ -230,7 +285,7 @@ export function renderTypeChipsBar(precomputedBase?: Array<CheckItem | MatchedIt
     bar.innerHTML = renderGroupedChips('매칭 단계', 'data-match-stage-chip', groups, counts, cur);
     bar.classList.remove('hidden');
   } else {
-    const base = (precomputedBase as ExternalItem[] | undefined) || res.zeroListB.filter((x) => matchesCatFilter(x, 'ZERO') && matchesSearch(x, q));
+    const base = (precomputedBase as ExternalItem[] | undefined) || cache!.baseZero;
     if (!base.length) { bar.classList.add('hidden'); return; }
     const counts: Record<string, number> = { ALL: base.length, EXCLUDED: 0, PARTIAL: 0, RESTORE: 0 };
     base.forEach((x) => { if (x.isExcluded) counts.EXCLUDED++; else counts.PARTIAL++; if (x.restoreAmt > 0) counts.RESTORE++; });
@@ -359,7 +414,7 @@ function appendNextChunk(loadAll = false): void {
   tbody.querySelector('tr[data-chunk-footer]')?.remove();
   const nextEnd = loadAll ? chunkRows.length : Math.min(chunkRows.length, chunkRendered + CHUNK_SIZE);
   const colSpan = chunkTab === 'CHECK' ? 8 : (chunkTab === 'MATCH' ? 6 : 7);
-  const html = renderChunkSlice(chunkRendered, nextEnd, cachedCheckFlags);
+  const html = renderChunkSlice(chunkRendered, nextEnd, baseCache.flags);
   chunkRendered = nextEnd;
   tbody.insertAdjacentHTML('beforeend', html + buildLoadMoreRowHtml(colSpan));
 }
@@ -382,32 +437,27 @@ export function renderDetailTable(preserveScroll = false): void {
   if (!res || !wrap || !thead || !tbody) return;
 
   const prevTop = preserveScroll ? wrap.scrollTop : 0;
-  const q = state.view.searchQuery.trim().toLowerCase();
   const tab = state.view.activeTab;
 
-  cachedCheckFlags = {
-    hasReturnB: res.checkList.some((x) => x.type === 'RETURN_B'),
-    hasCreditA: res.checkList.some((x) => x.type === 'CREDIT_A'),
-    hasOnlyA: res.checkList.some((x) => x.type === 'ONLY_A')
-  };
+  // (result, filterCat, searchQuery) 동일 시 캐시 재사용으로 비활성 탭 재스캔 제거
+  const { baseCheck, baseMatch, baseZero, flags } = getOrBuildBaseCache(res);
 
-  const baseCheck = res.checkList.filter((x) => matchesCatFilter(x, 'CHECK') && matchesSearch(x, q));
-  const baseMatch = res.matchedList.filter((x) => matchesCatFilter(x, 'MATCH') && matchesSearch(x, q));
-  const baseZero = res.zeroListB.filter((x) => matchesCatFilter(x, 'ZERO') && matchesSearch(x, q));
+  const fCheck = getTabFilter('CHECK');
+  const fMatch = getTabFilter('MATCH');
+  const fZero = getTabFilter('ZERO');
+  let listCheck = fCheck === 'ALL' ? baseCheck : baseCheck.filter((x) => passesTabFilter('CHECK', x, fCheck));
+  let listMatch = fMatch === 'ALL' ? baseMatch : baseMatch.filter((x) => passesTabFilter('MATCH', x, fMatch));
+  let listZero = fZero === 'ALL' ? baseZero : baseZero.filter((x) => passesTabFilter('ZERO', x, fZero));
 
-  let listCheck = baseCheck.filter((x) => passesTabFilter('CHECK', x, getTabFilter('CHECK')));
-  let listMatch = baseMatch.filter((x) => passesTabFilter('MATCH', x, getTabFilter('MATCH')));
-  let listZero = baseZero.filter((x) => passesTabFilter('ZERO', x, getTabFilter('ZERO')));
-
-  if (tab === 'CHECK' && getTabFilter('CHECK') !== 'ALL' && listCheck.length === 0 && baseCheck.length > 0) {
+  if (tab === 'CHECK' && fCheck !== 'ALL' && listCheck.length === 0 && baseCheck.length > 0) {
     setTabFilter('CHECK', 'ALL');
     listCheck = baseCheck;
     showToast('선택한 필터 조건의 항목이 모두 처리되어 전체 목록으로 복원했습니다.', 'info');
-  } else if (tab === 'MATCH' && getTabFilter('MATCH') !== 'ALL' && listMatch.length === 0 && baseMatch.length > 0) {
+  } else if (tab === 'MATCH' && fMatch !== 'ALL' && listMatch.length === 0 && baseMatch.length > 0) {
     setTabFilter('MATCH', 'ALL');
     listMatch = baseMatch;
     showToast('선택한 단계 필터 항목이 없어 전체 일치 내역으로 복원했습니다.', 'info');
-  } else if (tab === 'ZERO' && getTabFilter('ZERO') !== 'ALL' && listZero.length === 0 && baseZero.length > 0) {
+  } else if (tab === 'ZERO' && fZero !== 'ALL' && listZero.length === 0 && baseZero.length > 0) {
     setTabFilter('ZERO', 'ALL');
     listZero = baseZero;
   }
@@ -472,7 +522,7 @@ export function renderDetailTable(preserveScroll = false): void {
   } else {
     const initialCount = Math.min(chunkRows.length, preserveScroll ? Math.max(CHUNK_SIZE, chunkRendered) : CHUNK_SIZE);
     chunkRendered = initialCount;
-    tbody.innerHTML = renderChunkSlice(0, initialCount, cachedCheckFlags) + buildLoadMoreRowHtml(colSpan);
+    tbody.innerHTML = renderChunkSlice(0, initialCount, flags) + buildLoadMoreRowHtml(colSpan);
   }
   if (preserveScroll) wrap.scrollTop = prevTop;
 }
@@ -561,6 +611,7 @@ export function bindDetailEvents(onRunComparison: () => void): void {
     const k = inp.dataset.reviewMemo;
     inp.title = inp.value;
     setReview(k, isChecked(k), inp.value);
+    if (state.view.searchQuery.trim()) invalidateDetailBaseCache();
     if (memoSaveTimer !== null) window.clearTimeout(memoSaveTimer);
     memoSaveTimer = window.setTimeout(() => { saveWorkTemp(); renderTypeChipsBar(); }, 250);
   });
@@ -572,6 +623,7 @@ export function bindDetailEvents(onRunComparison: () => void): void {
       const k = inp.dataset.reviewMemo;
       inp.title = inp.value;
       setReview(k, isChecked(k), inp.value);
+      if (state.view.searchQuery.trim()) invalidateDetailBaseCache();
       if (memoSaveTimer !== null) window.clearTimeout(memoSaveTimer);
       saveWorkTemp(); renderTypeChipsBar();
       return;
@@ -621,6 +673,7 @@ export function bindDetailEvents(onRunComparison: () => void): void {
       const hint = item?.diagnostics?.[0];
       if (!item || !hint?.memoText) return;
       setReview(item.key, isChecked(item.key), hint.memoText);
+      if (state.view.searchQuery.trim()) invalidateDetailBaseCache();
       saveWorkTemp();
       const memoInp = actBtn.closest('tr')?.querySelector<HTMLInputElement>('[data-review-memo]');
       if (memoInp) { memoInp.value = hint.memoText; memoInp.title = hint.memoText; }
