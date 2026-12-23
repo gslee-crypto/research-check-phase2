@@ -1,4 +1,4 @@
-export const APP_VERSION = '261221.3';
+export const APP_VERSION = '261223.1';
 export const PAGE_URL = 'https://gslee-crypto.github.io/research-check-phase2/';
 export const VERSION_JSON_URL = './version.json';
 export const STANDALONE_FILENAME = '연구비_집행내역_점검_단독실행.html';
@@ -12,8 +12,8 @@ export const STORAGE_ACTIVE_TABS_KEY = 'rc_active_tabs_v5';
 export const WORK_TTL_MS = 3 * 60 * 1000;
 
 export const RELEASE_NOTES: string[] = [
-  '전면 리팩토링 및 고속화: O(1) 비교 인덱스·단일 패스 필터 집계·점진적 청크 렌더링 도입으로 대용량 탐색·탭 전환 속도 대폭 향상',
-  '숨은 충돌 7건 해소: 3단계 차감 해제 시 대변(keyC) 추적, REFUND_NEAR 내부 대변 조회·강조 연동, 0건 필터 자동 복원, 품목 합산 풀 확대',
-  'UI·시인성 정돈: 빠른 필터 3그룹 구분선, 노트북 8열 폭 최적화, ✎ 메모 레이블 명확화, 검색어 Enter 대기 표시, KPI 카드 원클릭 필터 연동',
-  '사용자 관점 사용설명서 전면 개편: 3탭(처음 3분 시작 · Phase 2 추론/단축키 · 자동대조/보안/FAQ) 인터랙티브 가이드로 업그레이드'
+  '용어·표기 전면 통일: 세세세목 → 종비용, 발의번호·결의일자·집행/등록일자·복원금액·외부 미연계·내부 대변·상세/외부 조회 등 화면·엑셀·사용설명서 표기 일관화',
+  '수동 내부 상쇄 및 중복 탐지 고도화: 자동 내부 상쇄 비활성화 및 [내부 상쇄] 수동 선택 도입, 발의번호 구분·출장비 외 N명 허용 및 일치 내역 중복 오탐 억제',
+  '파싱·렌더링 성능 개선: 멀티라인 따옴표 CSV 파서 도입, 금액 포맷 단일 캐시 및 상세 테이블 탭별 필터 캐시로 검색·칩 전환 고속화',
+  '보안·배포 게이트 강화: 브라우저 비정상 종료 시 3분 자동 파기(TTL) 보완, 새 저장소(research-check-phase2) URL·CSP 통일 및 빌드 검증 강화'
 ];
