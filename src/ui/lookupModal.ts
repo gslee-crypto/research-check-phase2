@@ -57,7 +57,7 @@ export function openLookupModal(item: CheckItem, mode: LookupMode, highlightKey 
   };
 
   const titles: Record<LookupMode, string> = {
-    EXT: '외부내역 및 복원금액 조회',
+    EXT: '외부 조회 및 복원금액 확인',
     INT: '내부 원장 전체 조회',
     SAME: '내부 동일금액 지출 조회'
   };
@@ -167,7 +167,7 @@ function renderLookupExtRows(rows: ExternalItem[], c: LookupCtx, emptyHint: stri
       actBtns.push(`<button type="button" data-lookup-append="${escapeHtml(mObj.manualId || String(mObj.manualIdx ?? ''))}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">+ 추가</button>`);
       actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">상세</button>`);
     } else if (mObj) {
-      actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">매칭 보기</button>`);
+      actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">상세</button>`);
     }
     const rowCls = isHit ? 'bg-rose-50 ring-1 ring-inset ring-rose-300' : (r.restoreAmt === Math.abs(c.item.amt) ? 'bg-rose-50/70' : 'hover:bg-slate-50');
     return `<tr class="${rowCls}"><td class="px-3 py-2 whitespace-nowrap tabular-nums"><div>${renderDateCopyBtn(r.date, '') || '-'}</div>${r.regDate ? `<div class="mt-0.5">${renderDateCopyBtn(r.regDate, '등록')}</div>` : ''}</td><td class="px-3 py-2 whitespace-nowrap font-bold">${escapeHtml(r.catB)}${hitTag}${linkedTag}</td><td class="px-3 py-2">${escapeHtml(r.desc)}</td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold">${fmtWon(r.amt)}</td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-extrabold ${r.restoreAmt > 0 ? 'text-rose-600' : 'text-slate-300'}">${fmtWon(r.restoreAmt)}</td><td class="px-3 py-2 text-center whitespace-nowrap"><div>${matchBadge}</div>${r.status ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(r.status)}</div>` : ''}</td><td class="px-3 py-2 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1">${actBtns.length ? actBtns.join('') : '-'}</div></td></tr>`;
@@ -180,7 +180,7 @@ function renderLookupIntRows(rows: InternalItem[], c: LookupCtx, emptyHint: stri
     const isHit = c.highlightKey === r.key;
     const isCredit = r.key.startsWith('A_C_');
     const hitTag = isHit ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300 text-[10px] font-extrabold">🎯 추론 대상</span>' : '';
-    const creditTag = isCredit ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">대변</span>' : '';
+    const creditTag = isCredit ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">내부 대변</span>' : '';
     const linkedTag = c.mode === 'INT' && c.linkedNorms.has(normCat(r.catA)) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">연결</span>' : '';
     const mObj = r.matched ? findMatchForItemKey(r.key, 'A') : null;
     const matchBadge = r.matched
@@ -193,7 +193,7 @@ function renderLookupIntRows(rows: InternalItem[], c: LookupCtx, emptyHint: stri
       actBtns.push(`<button type="button" data-lookup-append="${escapeHtml(mObj.manualId || String(mObj.manualIdx ?? ''))}" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">+ 추가</button>`);
       actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">상세</button>`);
     } else if (mObj) {
-      actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">매칭 보기</button>`);
+      actBtns.push(`<button type="button" data-action="view-match-detail" data-match-key="${escapeHtml(mObj.key)}" class="px-2 py-1 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">상세</button>`);
     }
     const rowCls = isHit ? 'bg-purple-50/80 ring-1 ring-inset ring-purple-300' : 'hover:bg-slate-50';
     return `<tr class="${rowCls}"><td class="px-3 py-2 whitespace-nowrap tabular-nums">${escapeHtml(r.date || '-')}</td><td class="px-3 py-2 whitespace-nowrap font-bold">${creditTag}${escapeHtml(r.catA)}${hitTag}${linkedTag}</td><td class="px-3 py-2">${escapeHtml(r.desc)}${renderVoucherCopyBtn(r.voucher)}</td><td class="px-3 py-2 text-right whitespace-nowrap tabular-nums font-bold ${isCredit ? 'text-purple-700' : ''}">${isCredit ? '-' : ''}${fmtWon(r.amt)}</td><td class="px-3 py-2 text-center whitespace-nowrap">${matchBadge}</td><td class="px-3 py-2 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1">${actBtns.length ? actBtns.join('') : '-'}</div></td></tr>`;
@@ -230,7 +230,7 @@ export function renderLookupModal(): void {
     if ($('lookupLinkedText')) $('lookupLinkedText')!.textContent = `연결 비목만 (${linkedCnt}건)`;
     renderCatFilterOptions(
       $('lookupCatFilter') as HTMLSelectElement | null,
-      cntMap, totalPool, c.linkedNorms, c.catFilter, c.mode === 'EXT' ? '외부 항목' : '세세세목'
+      cntMap, totalPool, c.linkedNorms, c.catFilter, c.mode === 'EXT' ? '외부 항목' : '종비용'
     );
   }
 
@@ -242,10 +242,10 @@ export function renderLookupModal(): void {
   const emptyHint = c.days30 ? '조건에 맞는 내역이 없습니다. (상단 ±30일 이내 체크를 해제해 전체 기간을 조회해 보세요)' : '조건에 맞는 내역이 없습니다.';
 
   if (c.mode === 'EXT') {
-    thead.innerHTML = `<tr><th class="px-3 py-2 text-left sortable" data-lk-sort="date">이체 / 등록일자${arrow('date')}</th><th class="px-3 py-2 text-left sortable" data-lk-sort="cat">외부 항목${arrow('cat')}</th><th class="px-3 py-2 text-left">적요/품목</th><th class="px-3 py-2 text-right sortable" data-lk-sort="amt">집행금액${arrow('amt')}</th><th class="px-3 py-2 text-right sortable" data-lk-sort="restore">복원공급금액${arrow('restore')}</th><th class="px-3 py-2 text-center">매칭 / 상태</th><th class="px-3 py-2 text-center">조치</th></tr>`;
+    thead.innerHTML = `<tr><th class="px-3 py-2 text-left sortable" data-lk-sort="date">집행 / 등록일자${arrow('date')}</th><th class="px-3 py-2 text-left sortable" data-lk-sort="cat">외부 항목${arrow('cat')}</th><th class="px-3 py-2 text-left">적요 / 품목</th><th class="px-3 py-2 text-right sortable" data-lk-sort="amt">집행금액${arrow('amt')}</th><th class="px-3 py-2 text-right sortable" data-lk-sort="restore">복원금액${arrow('restore')}</th><th class="px-3 py-2 text-center">매칭 / 상태</th><th class="px-3 py-2 text-center">조치</th></tr>`;
     tbody.innerHTML = renderLookupExtRows(rows as ExternalItem[], c, emptyHint);
   } else {
-    thead.innerHTML = `<tr><th class="px-3 py-2 text-left sortable" data-lk-sort="date">발의일자${arrow('date')}</th><th class="px-3 py-2 text-left sortable" data-lk-sort="cat">세세세목${arrow('cat')}</th><th class="px-3 py-2 text-left">적요</th><th class="px-3 py-2 text-right sortable" data-lk-sort="amt">금액${arrow('amt')}</th><th class="px-3 py-2 text-center">매칭 상태</th><th class="px-3 py-2 text-center">조치</th></tr>`;
+    thead.innerHTML = `<tr><th class="px-3 py-2 text-left sortable" data-lk-sort="date">결의일자${arrow('date')}</th><th class="px-3 py-2 text-left sortable" data-lk-sort="cat">종비용${arrow('cat')}</th><th class="px-3 py-2 text-left">적요</th><th class="px-3 py-2 text-right sortable" data-lk-sort="amt">금액${arrow('amt')}</th><th class="px-3 py-2 text-center">매칭 상태</th><th class="px-3 py-2 text-center">조치</th></tr>`;
     tbody.innerHTML = renderLookupIntRows(rows as InternalItem[], c, emptyHint);
   }
 }
