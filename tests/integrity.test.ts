@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   APP_VERSION,
+  PAGE_URL,
   STORAGE_ACTIVE_TABS_KEY,
   STORAGE_WORK_CLOSED_AT_KEY,
   STORAGE_WORK_KEY,
@@ -69,5 +70,18 @@ describe('보안 · 잠금 사용설명서 · 3분 자동 파기 무결성 검�
     expect(checkAndPurgeExpiredWork(storage, baseTime + WORK_TTL_MS + 1000)).toBe(true);
     expect(storage.getItem(STORAGE_WORK_KEY)).toBeNull();
     expect(storage.getItem(STORAGE_ACTIVE_TABS_KEY)).toBeNull();
+  });
+
+  it('Step R3 [M-1][L-3]: 저장소 URL 정합성(구 저장소명 0건) · CSP img-src 통일 · postbuild 정적 파싱을 검증한다', () => {
+    const html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    const postbuild = fs.readFileSync(path.join(process.cwd(), 'scripts/postbuild.mjs'), 'utf8');
+
+    expect(PAGE_URL).toContain('research-check-phase2');
+    expect(PAGE_URL).not.toContain('research-check-version');
+    expect(html).toContain("img-src 'self' data: blob:;");
+    expect(html).toContain('research-check-phase2');
+    expect(html).not.toContain('research-check-version');
+    expect(postbuild).toContain('parseStringArrayLiteral');
+    expect(postbuild).not.toContain('new Function');
   });
 });
