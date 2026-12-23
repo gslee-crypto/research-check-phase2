@@ -39,10 +39,10 @@ export async function downloadExcel(state: AppState): Promise<void> {
   s1['!cols'] = [{ wch: 24 }, { wch: 48 }];
   XLSX.utils.book_append_sheet(wb, s1, '점검 요약');
 
-  const sumRows: unknown[][] = [['세세세목', '외부 항목', '내부 차변', '내부 대변', '내부 순집행', '외부 집행(그룹)', '차액(그룹)', '상태']];
+  const sumRows: unknown[][] = [['종비용', '외부 항목', '내부 차변', '내부 대변', '내부 순집행', '외부 집행(그룹)', '차액(그룹)', '상태']];
   res.summaryGroups.forEach((g) => {
     g.rows.forEach((r, idx) => {
-      sumRows.push([r.catA, g.extCat || '(외부 미연결)', r.debit, r.credit, r.netA, idx === 0 ? g.extAmt : '', idx === 0 ? g.diff : '', idx === 0 ? (g.diff === 0 ? '일치' : '차액 발생') : '']);
+      sumRows.push([r.catA, g.extCat || '(외부 미연계)', r.debit, r.credit, r.netA, idx === 0 ? g.extAmt : '', idx === 0 ? g.diff : '', idx === 0 ? (g.diff === 0 ? '일치' : '차액 발생') : '']);
     });
   });
   sumRows.push(['총합계', '', t.debitA, t.creditA, t.netA, t.extB, t.diff, t.diff === 0 ? '전체 일치' : '차액 존재']);
@@ -50,7 +50,7 @@ export async function downloadExcel(state: AppState): Promise<void> {
   fmtNumCols(s2, [2, 3, 4, 5, 6]);
   XLSX.utils.book_append_sheet(wb, s2, '비목별 비교표');
 
-  const chkRows: unknown[][] = [['확인', '구분', '집행일자', '등록일자', '세세세목', '외부 항목', '발의번호', '적요/품목', '금액', '복원금액', '검토 메모']];
+  const chkRows: unknown[][] = [['확인', '구분', '일자', '등록일자', '종비용', '외부 항목', '발의번호', '적요 / 품목', '금액', '복원금액', '검토 메모']];
   res.checkList.forEach((x) => {
     chkRows.push([isChecked(x.key) ? '확인' : '미확인', x.type, x.date || '', x.regDateB || '', x.catA || '', x.catB || '', x.voucher || '', x.descB && x.descB !== x.desc ? `${x.desc} / 외부: ${x.descB}` : x.desc, x.amt, x.restoreAmt || 0, getMemo(x.key)]);
   });
@@ -58,7 +58,7 @@ export async function downloadExcel(state: AppState): Promise<void> {
   fmtNumCols(s3, [8, 9]);
   XLSX.utils.book_append_sheet(wb, s3, '확인 필요');
 
-  const mRows: unknown[][] = [['매칭 단계', '내부일자', '외부일자', '세세세목', '외부 항목', '발의번호', '내부 적요', '외부 품목', '내부 금액', '외부 금액', '복원금액']];
+  const mRows: unknown[][] = [['매칭 단계', '결의일자', '집행일자', '종비용', '외부 항목', '발의번호', '내부 적요', '외부 품목', '내부 금액', '외부 금액', '복원금액']];
   res.matchedList.forEach((m) => {
     mRows.push([m.stage, m.date || '', m.dateB || m.regDateB || '', m.catA || '', m.catB || '', m.voucher || '', m.descATitle || m.descA, m.descBTitle || m.descB, m.amt, m.isInternalOffset ? 0 : m.amtB, m.restoreAmtB || 0]);
   });
@@ -66,9 +66,9 @@ export async function downloadExcel(state: AppState): Promise<void> {
   fmtNumCols(s4, [8, 9, 10]);
   XLSX.utils.book_append_sheet(wb, s4, '일치 내역');
 
-  const zRows: unknown[][] = [['집행일자', '등록일자', '외부 항목', '적요/품목', '집행금액', '복원공급금액', '집행 반영 여부', '원본 상태']];
+  const zRows: unknown[][] = [['집행일자', '등록일자', '외부 항목', '적요 / 품목', '집행금액', '복원금액', '집행 반영 여부', '원본 상태']];
   res.zeroListB.forEach((z) => {
-    zRows.push([z.date || '', z.regDate || '', z.catB, z.desc, z.amt, z.restoreAmt || 0, z.isExcluded ? '제외(취소·0원)' : '포함(부분복원)', z.status || '']);
+    zRows.push([z.date || '', z.regDate || '', z.catB, z.desc, z.amt, z.restoreAmt || 0, z.isExcluded ? '취소·0원(제외)' : '부분복원(집행포함)', z.status || '']);
   });
   const s5 = XLSX.utils.aoa_to_sheet(zRows);
   fmtNumCols(s5, [4, 5]);
