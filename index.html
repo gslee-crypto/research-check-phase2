@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <title>연구비 집행내역 점검</title>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -477,7 +477,7 @@
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
         <button type="button" data-close-modal="updateModal" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">닫기</button>
         <button id="btnReloadLatestPage" type="button" class="hidden px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white">지금 새로고침하여 적용</button>
-        <a id="btnOpenLatestPage" href="https://gslee-crypto.github.io/research-check-version/" target="_blank" rel="noopener" class="hidden px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white">최신 버전 열기 ↗</a>
+        <a id="btnOpenLatestPage" href="https://gslee-crypto.github.io/research-check-phase2/" target="_blank" rel="noopener" class="hidden px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white">최신 버전 열기 ↗</a>
       </div>
     </div>
   </div>
