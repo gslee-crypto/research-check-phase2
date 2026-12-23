@@ -32,6 +32,47 @@ export function parseCsvLine(line: string): string[] {
   return cells;
 }
 
+/**
+ * RFC-4180 스트림형 CSV 파서
+ * - 셀 내부 줄바꿈(\n / \r\n)이 따옴표 안에 들어 있어도 행이 깨지지 않고 보존됨
+ */
+export function parseCsvText(rawText: string): string[][] {
+  const text = rawText.charCodeAt(0) === 0xFEFF ? rawText.slice(1) : rawText;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cur = '';
+  let inQ = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (inQ && text[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQ = !inQ;
+      }
+    } else if (ch === ',' && !inQ) {
+      row.push(cur);
+      cur = '';
+    } else if ((ch === '\n' || ch === '\r') && !inQ) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur);
+      rows.push(row);
+      row = [];
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur);
+    rows.push(row);
+  }
+  return rows;
+}
+
 export function parseSheetRows(aoa: unknown[][], side: 'A' | 'B'): { headers: HeaderDef[]; rows: RawRow[]; headerRowIdx: number } {
   if (!Array.isArray(aoa) || !aoa.length) return { headers: [], rows: [], headerRowIdx: 0 };
   const allHints = Object.values(side === 'A' ? COL_HINTS_A : COL_HINTS_B).flat();
@@ -95,7 +136,7 @@ export async function readUploadedFile(file: File, side: 'A' | 'B'): Promise<Upl
   if (file.name.toLowerCase().endsWith('.csv')) {
     let text = new TextDecoder('utf-8').decode(buf);
     if (text.includes('\uFFFD')) text = new TextDecoder('euc-kr').decode(buf);
-    aoa = text.split(/\r?\n/).map(parseCsvLine);
+    aoa = parseCsvText(text);
   } else {
     const XLSX = await import('xlsx');
     const wb = XLSX.read(buf, { type: 'array' });
