@@ -36,7 +36,7 @@ export function updateUnmappedRowStyle(rowEl: HTMLElement): void {
       badge.textContent = '직접 선택';
       badge.className = 'px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold whitespace-nowrap';
     } else {
-      badge.textContent = '미연결 유지';
+      badge.textContent = '외부 미연계 유지';
       badge.className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold whitespace-nowrap';
     }
   }
@@ -55,7 +55,7 @@ export function openUnmappedModal(suggestions: UnmappedSuggestion[], fromRun = f
     const keepOpt = prev && !catsB.includes(prev)
       ? [`<option value="${escapeHtml(prev)}" ${!rec ? 'selected' : ''}>기존 연결 유지 (${escapeHtml(prev)})</option>`]
       : [];
-    const optsHtml = ['<option value="">(연결 안 함 · 내부 단독 유지)</option>']
+    const optsHtml = ['<option value="">(외부 미연계 · 내부 단독 유지)</option>']
       .concat(keepOpt)
       .concat(catsB.map((cB) => `<option value="${escapeHtml(cB)}" ${rec === cB ? 'selected' : ''}>${escapeHtml(cB)}${rec === cB ? ` ★ 추천 (${s.score}%)` : ''}</option>`))
       .join('');
