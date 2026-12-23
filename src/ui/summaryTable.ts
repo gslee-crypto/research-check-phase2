@@ -26,7 +26,7 @@ export function updateKpiCards(): void {
   if ($('kpiInternalSub')) $('kpiInternalSub')!.textContent = `차변 ${fmtWon(t.debitA)} · 대변 ${fmtWon(t.creditA)}`;
   if ($('kpiExternalTotal')) $('kpiExternalTotal')!.textContent = fmtWon(t.extB);
   if ($('kpiExternalSub')) {
-    const parts = [`유효 ${t.validExtCount}건`, `0원/취소 ${t.zeroExtCount}건`];
+    const parts = [`유효 ${t.validExtCount}건`, `0원·취소 ${t.zeroExtCount}건`];
     if (t.returnExtCount > 0) parts.push(`반납 ${t.returnExtCount}건`);
     if (t.restoreExtCount > 0) parts.push(`복원 ${t.restoreExtCount}건`);
     $('kpiExternalSub')!.textContent = parts.join(' · ');
@@ -106,7 +106,7 @@ function renderSummaryGroupRows(
   const crossBadge = g.crossCount > 0 ? `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold whitespace-nowrap">교차승인 ${g.crossCount}건</span></div>` : '';
   const uncheckedStatusBadge = groupUnchecked > 0 ? `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">미확인 ${groupUnchecked}건</span></div>` : '';
   const extLabelHtml = g.extCat
-    ? `<span class="font-semibold text-slate-700">${escapeHtml(g.extCat)}</span>${rowSpan > 1 ? `<div class="text-[10px] text-slate-400 mt-0.5">세세세목 ${rowSpan}개 통합</div>` : ''}`
+    ? `<span class="font-semibold text-slate-700">${escapeHtml(g.extCat)}</span>${rowSpan > 1 ? `<div class="text-[10px] text-slate-400 mt-0.5">종비용 ${rowSpan}개 통합</div>` : ''}`
     : '<span class="text-amber-700 text-[11px] font-semibold">(외부 미연계)</span>';
   const grpAttr = rowSpan > 1 ? ` data-summary-group="${escapeHtml(g.key)}"` : '';
 
