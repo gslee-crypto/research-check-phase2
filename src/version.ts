@@ -1,5 +1,5 @@
 export const APP_VERSION = '261221.3';
-export const PAGE_URL = 'https://gslee-crypto.github.io/research-check-version/';
+export const PAGE_URL = 'https://gslee-crypto.github.io/research-check-phase2/';
 export const VERSION_JSON_URL = './version.json';
 export const STANDALONE_FILENAME = '연구비_집행내역_점검_단독실행.html';
 
