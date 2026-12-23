@@ -21,7 +21,7 @@ if (!verMatch) {
   process.exit(1);
 }
 
-/** new Function 없이 문자열 배열 리터럴을 안전하게 정적 파싱 */
+/** 동적 코드 평가 없이 문자열 배열 리터럴을 안전하게 정적 파싱 */
 function parseStringArrayLiteral(arraySrc) {
   const items = [];
   const strRe = /'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"/g;
