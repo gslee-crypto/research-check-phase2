@@ -539,7 +539,15 @@ function buildCompareIndex(
   };
 }
 
-function buildSearchHay(item: Record<string, unknown>): string {
+function buildSearchHay(item: Record<string, unknown>, wonCache: Map<number, string>): string {
+  const fmtCached = (n: number): string => {
+    let s = wonCache.get(n);
+    if (s === undefined) {
+      s = fmtWon(n);
+      wonCache.set(n, s);
+    }
+    return s;
+  };
   const amt = Number(item.amt || 0);
   const amtB = item.amtB != null ? Number(item.amtB) : null;
   const rA = Number(item.restoreAmt || 0);
@@ -551,11 +559,11 @@ function buildSearchHay(item: Record<string, unknown>): string {
     item.date, item.dateB, item.regDate, item.regDateB, item.catA, item.catB,
     item.desc, item.descA, item.descB, item.descATitle, item.descBTitle,
     item.voucher, item.status, item.stage, diagTxt,
-    String(amt || ''), fmtWon(amt),
-    amtB != null ? `${amtB} ${fmtWon(amtB)}` : '',
-    rA ? `${rA} ${fmtWon(rA)}` : '',
-    rB ? `${rB} ${fmtWon(rB)}` : ''
-  ].join(' ').toLowerCase();
+    amt ? `${amt} ${fmtCached(amt)}` : '',
+    amtB != null && amtB !== amt ? `${amtB} ${fmtCached(amtB)}` : '',
+    rA ? `${rA} ${fmtCached(rA)}` : '',
+    rB ? `${rB} ${fmtCached(rB)}` : ''
+  ].filter(Boolean).join(' ').toLowerCase();
 }
 
 export function executeComparison(input: CompareInput): CompareResult {
@@ -598,8 +606,14 @@ export function executeComparison(input: CompareInput): CompareResult {
   });
   attachDuplicateWarnings(debitsA, listB, checkList, matchedList);
 
-  const allToCache: Array<{ _searchHay?: string }> = [...checkList, ...matchedList, ...zeroListB, ...debitsA, ...creditsA, ...listB, ...returnsB];
-  allToCache.forEach((x) => { x._searchHay = buildSearchHay(x as unknown as Record<string, unknown>); });
+  // 동일 객체 참조 중복 제거 + 금액 포맷 캐시로 _searchHay 생성 고속화
+  const wonCache = new Map<number, string>();
+  const uniqueCacheTargets = new Set<{ _searchHay?: string }>([
+    ...checkList, ...matchedList, ...zeroListB, ...debitsA, ...creditsA, ...listB, ...returnsB
+  ]);
+  uniqueCacheTargets.forEach((x) => {
+    x._searchHay = buildSearchHay(x as unknown as Record<string, unknown>, wonCache);
+  });
 
   const summaryGroups = buildSummaryGroups(internalStatsByCat, extStatsByNorm, crossCountMap);
   const debitA = Array.from(internalStatsByCat.values()).reduce((s, x) => s + x.debit, 0);
