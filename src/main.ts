@@ -87,7 +87,7 @@ function bindGlobalDelegationAndShortcuts(): void {
     if (target.hasAttribute('data-modal-backdrop')) { target.classList.add('hidden'); return; }
 
     const copyBtn = target.closest<HTMLElement>('[data-copy-voucher]');
-    if (copyBtn) { copyTextSafe(copyBtn.dataset.copyVoucher || ''); showToast(`발의/결의번호 복사됨: ${copyBtn.dataset.copyVoucher}`, 'info'); return; }
+    if (copyBtn) { copyTextSafe(copyBtn.dataset.copyVoucher || ''); showToast(`발의번호 복사됨: ${copyBtn.dataset.copyVoucher}`, 'info'); return; }
     const dateBtn = target.closest<HTMLElement>('[data-copy-date]');
     if (dateBtn) { copyTextSafe(dateBtn.dataset.copyDate || ''); showToast(`${dateBtn.dataset.copyLabel || '일자'} 복사됨: ${dateBtn.dataset.copyDate}`, 'info'); return; }
     const mdBtn = target.closest<HTMLElement>('[data-action="view-match-detail"]');
