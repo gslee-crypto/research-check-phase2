@@ -1,5 +1,7 @@
 export const SUMMARY_ROW_RE = /^(합계|소계|총계|총합계|월계|누계|계)$/;
 
+const WON_FORMATTER = new Intl.NumberFormat('ko-KR');
+
 const NON_NAME_WORDS = new Set([
   '대전시', '서울시', '부산시', '인천시', '광주시', '대구시', '울산시', '세종시', '유성구', '서구', '중구', '동구', '남구', '북구',
   '영수증', '법인카', '신용카', '항공권', '승차권', '철도청', '코레일', '식사비', '다과류', '다과비', '회의비', '출장비', '국내출', '국외출',
@@ -15,7 +17,7 @@ export function normCat(str: string): string {
 }
 
 export function fmtWon(num: number): string {
-  return `${Math.round(Number(num) || 0).toLocaleString('ko-KR')}원`;
+  return `${WON_FORMATTER.format(Math.round(Number(num) || 0))}원`;
 }
 
 export function parseAmount(val: unknown): number {
