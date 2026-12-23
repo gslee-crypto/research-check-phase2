@@ -61,15 +61,15 @@ export function renderVoucherCopyBtn(voucher: string): string {
   const parts = Array.from(new Set(raw.split(/\s*,\s*/).filter(Boolean)));
   if (!parts.length) return '';
   const mkBtn = (v: string) =>
-    `<button type="button" data-copy-voucher="${escapeHtml(v)}" class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-mono transition" title="클릭하여 결의/발의번호 복사">${escapeHtml(v)}</button>`;
+    `<button type="button" data-copy-voucher="${escapeHtml(v)}" class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-mono transition" title="클릭하여 발의번호 복사">${escapeHtml(v)}</button>`;
   if (parts.length <= 3) return parts.map(mkBtn).join('');
   return parts.slice(0, 2).map(mkBtn).join('') +
-    `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold" title="전체 결의번호: ${escapeHtml(parts.join(', '))}">외 ${parts.length - 2}건</span>`;
+    `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold" title="전체 발의번호: ${escapeHtml(parts.join(', '))}">외 ${parts.length - 2}건</span>`;
 }
 
 export function renderDateCopyBtn(dateVal: string, prefixLabel = ''): string {
   const d = String(dateVal || '').trim();
   if (!d) return '';
   const lbl = prefixLabel ? `${prefixLabel} ${d}` : d;
-  return `<button type="button" data-copy-date="${escapeHtml(d)}" data-copy-label="${escapeHtml(prefixLabel || '이체일자')}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800 text-[10px] font-mono tabular-nums transition" title="클릭하여 ${escapeHtml(prefixLabel || '이체일자')} 복사">${escapeHtml(lbl)}</button>`;
+  return `<button type="button" data-copy-date="${escapeHtml(d)}" data-copy-label="${escapeHtml(prefixLabel || '집행일자')}" class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-800 text-[10px] font-mono tabular-nums transition" title="클릭하여 ${escapeHtml(prefixLabel || '집행일자')} 복사">${escapeHtml(lbl)}</button>`;
 }
