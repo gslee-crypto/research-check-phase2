@@ -4,7 +4,7 @@ import * as esbuild from 'esbuild';
 
 /**
  * Phase 2 프로덕션 빌드 후처리 스크립트
- * 1) dist/index.html 버전 동기화 및 보안(CSP · CDN 0개) 게이트 검증
+ * 1) dist/index.html 버전 동기화 및 보안(CSP · CDN 0개 · 저장소 URL) 게이트 검증
  * 2) 공유용 100% 오프라인 단독 실행 HTML 파일(연구비_집행내역_점검_단독실행.html) 자동 조립
  * 3) 온라인 웹앱 및 단독 실행파일 공용 dist/version.json 생성
  */
@@ -45,6 +45,26 @@ const standaloneFile = standaloneMatch ? standaloneMatch[1] : '연구비_집행�
 const notes = notesMatch ? parseStringArrayLiteral(notesMatch[1]) : [];
 const EXPECTED_REPO = 'research-check-phase2';
 const LEGACY_REPO_RE = /research-check-version/i;
+
+const dm = version.match(/^(\d{2})(\d{2})(\d{2})\./);
+const releaseDate = dm
+  ? `20${dm[1]}-${dm[2]}-${dm[3]}`
+  : new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
+const distDir = path.join(root, 'dist');
+const distIndexPath = path.join(distDir, 'index.html');
+if (!fs.existsSync(distIndexPath)) {
+  console.error('❌ dist/index.html이 생성되지 않았습니다.');
+  process.exit(1);
+}
+
+// =========================================================================
+// 1. 온라인 웹앱(dist/index.html) 버전 동기화 및 보안 게이트
+// =========================================================================
+let distHtml = fs.readFileSync(distIndexPath, 'utf8');
+distHtml = distHtml
+  .replace(/(<span\s+id="appVersionBadge"[^>]*>)v[\d.]+(<\/span>)/, `$1v${version}$2`)
+  .replace(/(<div\s+id="updateCurVer"[^>]*>)v[\d.]+(<\/div>)/, `$1v${version}$2`)
   .replace(/(id="btnDownloadStandalone"[^>]*download=")[^"]*(")/, `$1연구비_집행내역_점검_v${version}.html$2`);
 fs.writeFileSync(distIndexPath, distHtml, 'utf8');
 
@@ -77,7 +97,6 @@ const cssFiles = fs.existsSync(assetsDir)
   : [];
 const compiledCss = cssFiles.map((f) => fs.readFileSync(path.join(assetsDir, f), 'utf8')).join('\n');
 
-// CSS는 위에서 Vite 정적 컴파일된 파일로 직접 인라인하므로 esbuild 번들에서는 스킵
 const ignoreCssPlugin = {
   name: 'ignore-css',
   setup(build) {
@@ -97,14 +116,12 @@ const bundled = await esbuild.build({
   plugins: [ignoreCssPlugin]
 });
 
-// 인라인 <script> 태그가 조기 종료되지 않도록 내부 </script 문자열 이스케이프
 const standaloneJs = (bundled.outputFiles?.[0]?.text || '').replace(/<\/script/gi, '<\\/script');
 
 const srcIndexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const standaloneCsp =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src https://gslee-crypto.github.io; object-src 'none'; base-uri 'self'; form-action 'none';";
 
-// 대용량 번들 내 $&, $', $$ 패턴 오치환 방지를 위해 함수형 치환(() => ...) 사용
 let standaloneHtml = srcIndexHtml
   .replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, () => `<meta http-equiv="Content-Security-Policy" content="${standaloneCsp}">`)
   .replace(/(<span\s+id="appVersionBadge"[^>]*>)v[\d.]+(<\/span>)/, `$1v${version}$2`)
