@@ -247,7 +247,7 @@ export function renderTypeChipsBar(precomputedBase?: Array<CheckItem | MatchedIt
       [
         { code: 'ALL', label: '전체', a: 'bg-slate-800 text-white border-slate-800', i: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
         { code: 'UNCHECKED', label: '미확인', a: 'bg-amber-600 text-white border-amber-600', i: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
-        { code: 'CHECKED', label: '확인완료', a: 'bg-teal-600 text-white border-teal-600', i: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100' },
+        { code: 'CHECKED', label: '확인 완료', a: 'bg-teal-600 text-white border-teal-600', i: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100' },
         { code: 'HAS_MEMO', label: '메모 있음', a: 'bg-indigo-600 text-white border-indigo-600', i: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100' }
       ],
       [
@@ -257,8 +257,8 @@ export function renderTypeChipsBar(precomputedBase?: Array<CheckItem | MatchedIt
       [
         { code: 'ONLY_A', label: '내부만', a: 'bg-blue-600 text-white border-blue-600', i: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' },
         { code: 'ONLY_B', label: '외부만', a: 'bg-emerald-600 text-white border-emerald-600', i: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
-        { code: 'CAT_MISMATCH', label: '비목불일치', a: 'bg-orange-600 text-white border-orange-600', i: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' },
-        { code: 'CREDIT_A', label: '대변(수입)', a: 'bg-purple-600 text-white border-purple-600', i: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
+        { code: 'CAT_MISMATCH', label: '비목 불일치', a: 'bg-orange-600 text-white border-orange-600', i: 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' },
+        { code: 'CREDIT_A', label: '내부 대변', a: 'bg-purple-600 text-white border-purple-600', i: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
         { code: 'RETURN_B', label: '외부반납', a: 'bg-rose-600 text-white border-rose-600', i: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' }
       ]
     ];
@@ -304,7 +304,7 @@ const CHECK_TYPE_META: Record<string, { label: string; cls: string }> = {
   ONLY_A: { label: '내부만 존재', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
   ONLY_B: { label: '외부만 존재', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   CAT_MISMATCH: { label: '비목 불일치', cls: 'bg-orange-50 text-orange-800 border-orange-200' },
-  CREDIT_A: { label: '미연결 수입(대변)', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+  CREDIT_A: { label: '내부 대변(미연결)', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
   RETURN_B: { label: '외부 반납(미연결)', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
 };
 
@@ -349,7 +349,7 @@ function renderCheckRow(item: CheckItem, flags: CheckRowFlags): string {
     const sameCnt = res.sameAmtCountMap.get(Math.abs(item.amt)) || 0;
     if (flags.hasOnlyA) btns.push(`<button type="button" data-action="manual-offset" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold" title="내부 차변(지출)과 수동으로 상쇄 연결합니다">내부 상쇄</button>`);
     if (sameCnt > 0) btns.push(`<button type="button" data-action="lookup-same" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold">동일금액 ${sameCnt}건</button>`);
-    btns.push(`<button type="button" data-action="lookup-ext" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">외부내역 조회</button>`);
+    btns.push(`<button type="button" data-action="lookup-ext" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">외부 조회</button>`);
     if (flags.hasReturnB) btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold">반납 매칭</button>`);
   } else if (item.type === 'RETURN_B') {
     btns.push(`<button type="button" data-action="manual-match" data-key="${escapeHtml(item.key)}" class="px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-semibold">대변 매칭</button>`);
@@ -504,13 +504,13 @@ export function renderDetailTable(preserveScroll = false): void {
   chunkTab = tab;
 
   if (tab === 'CHECK') {
-    thead.innerHTML = `<tr><th class="px-2.5 py-2.5 text-center w-10">확인</th><th class="px-2.5 py-2.5 text-left">구분</th><th class="px-2.5 py-2.5 text-left sortable" data-sort="date">일자${arrow('date')}</th><th class="px-2.5 py-2.5 text-left sortable" data-sort="catA">세세세목 / 외부항목${arrow('catA')}</th><th class="px-2.5 py-2.5 text-left">적요 / 품목 · 원인 추론</th><th class="px-2.5 py-2.5 text-right sortable" data-sort="amt">금액${arrow('amt')}</th><th class="px-2.5 py-2.5 text-left w-36">검토 메모</th><th class="px-2.5 py-2.5 text-center">조치 / 조회</th></tr>`;
+    thead.innerHTML = `<tr><th class="px-2.5 py-2.5 text-center w-10">확인</th><th class="px-2.5 py-2.5 text-left">구분</th><th class="px-2.5 py-2.5 text-left sortable" data-sort="date">일자${arrow('date')}</th><th class="px-2.5 py-2.5 text-left sortable" data-sort="catA">종비용 / 외부 항목${arrow('catA')}</th><th class="px-2.5 py-2.5 text-left">적요 / 품목 · 원인 추론</th><th class="px-2.5 py-2.5 text-right sortable" data-sort="amt">금액${arrow('amt')}</th><th class="px-2.5 py-2.5 text-left w-36">검토 메모</th><th class="px-2.5 py-2.5 text-center">조치 / 조회</th></tr>`;
     chunkRows = sortRows(listCheck);
   } else if (tab === 'MATCH') {
-    thead.innerHTML = `<tr><th class="px-3 py-2.5 text-left">매칭 단계 / 확신도</th><th class="px-3 py-2.5 text-left sortable" data-sort="date">내부 / 외부 일자${arrow('date')}</th><th class="px-3 py-2.5 text-left sortable" data-sort="catA">세세세목 / 외부항목${arrow('catA')}</th><th class="px-3 py-2.5 text-left">내부 적요 / 외부 품목</th><th class="px-3 py-2.5 text-right sortable" data-sort="amt">금액${arrow('amt')}</th><th class="px-3 py-2.5 text-center">관리</th></tr>`;
+    thead.innerHTML = `<tr><th class="px-3 py-2.5 text-left">매칭 단계 / 확신도</th><th class="px-3 py-2.5 text-left sortable" data-sort="date">내부 / 외부 일자${arrow('date')}</th><th class="px-3 py-2.5 text-left sortable" data-sort="catA">종비용 / 외부 항목${arrow('catA')}</th><th class="px-3 py-2.5 text-left">내부 적요 / 외부 품목</th><th class="px-3 py-2.5 text-right sortable" data-sort="amt">금액${arrow('amt')}</th><th class="px-3 py-2.5 text-center">관리</th></tr>`;
     chunkRows = sortRows(listMatch);
   } else {
-    thead.innerHTML = `<tr><th class="px-3 py-2.5 text-left sortable" data-sort="date">이체일자${arrow('date')}</th><th class="px-3 py-2.5 text-left">등록일자</th><th class="px-3 py-2.5 text-left sortable" data-sort="catB">외부 항목${arrow('catB')}</th><th class="px-3 py-2.5 text-left">적요 / 품목</th><th class="px-3 py-2.5 text-right sortable" data-sort="amt">집행금액${arrow('amt')}</th><th class="px-3 py-2.5 text-right">복원공급금액</th><th class="px-3 py-2.5 text-center">집행 반영 / 상태</th></tr>`;
+    thead.innerHTML = `<tr><th class="px-3 py-2.5 text-left sortable" data-sort="date">집행일자${arrow('date')}</th><th class="px-3 py-2.5 text-left">등록일자</th><th class="px-3 py-2.5 text-left sortable" data-sort="catB">외부 항목${arrow('catB')}</th><th class="px-3 py-2.5 text-left">적요 / 품목</th><th class="px-3 py-2.5 text-right sortable" data-sort="amt">집행금액${arrow('amt')}</th><th class="px-3 py-2.5 text-right">복원금액</th><th class="px-3 py-2.5 text-center">집행 반영 / 상태</th></tr>`;
     chunkRows = sortRows(listZero);
   }
 
