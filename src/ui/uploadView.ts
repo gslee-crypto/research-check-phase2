@@ -119,7 +119,7 @@ export function updateUnmappedBadge(): void {
   if (!badge) return;
   const unmapped = getUnmappedSuggestions(state);
   if (state.session.catsA.length && unmapped.length > 0) {
-    badge.textContent = `미연결·유사확인 세세세목 ${unmapped.length}개 ✎`;
+    badge.textContent = `미연결·유사확인 종비용 ${unmapped.length}개 ✎`;
     badge.classList.remove('hidden');
   } else {
     badge.classList.add('hidden');
@@ -134,7 +134,7 @@ export function renderCatMapList(): void {
   const selectedCount = s.catsA.filter((c) => isCatIncluded(c)).length;
   if ($('catMapSummary')) $('catMapSummary')!.textContent = `(선택 ${selectedCount} / 전체 ${s.catsA.length}개)`;
   if (!s.catsA.length) {
-    listEl.innerHTML = '<div class="col-span-2 text-center text-slate-400 text-xs py-4">내부 원장 파일을 올리면 세세세목 목록이 자동으로 표시됩니다.</div>';
+    listEl.innerHTML = '<div class="col-span-2 text-center text-slate-400 text-xs py-4">내부 원장 파일을 올리면 종비용 목록이 자동으로 표시됩니다.</div>';
     return;
   }
   const catsBNorms = new Set(s.catsB.map(normCat).filter(Boolean));
@@ -143,7 +143,7 @@ export function renderCatMapList(): void {
     const checked = isCatIncluded(cA);
     const curB = s.activeCatMap[cA] || '';
     const isBlankDefault = !curB && isNoExternalCat(state.currentPreset, cA);
-    const blankLabel = isBlankDefault ? '(외부 미연계 · 기본 공란)' : '(미연결 · 내부 단독 유지)';
+    const blankLabel = isBlankDefault ? '(외부 미연계 · 기본 공란)' : '(외부 미연계 · 내부 단독 유지)';
     const allOptionsB = Array.from(new Set([...s.catsB, ...(curB ? [curB] : [])])).sort((a, b) => a.localeCompare(b, 'ko'));
     const optsHtml = [`<option value="">${blankLabel}</option>`]
       .concat(allOptionsB.map((cB) => {
@@ -313,7 +313,7 @@ export function bindUploadAndPresetEvents(onRunComparison: () => void, onResetMo
 
   $('btnRunCompare')?.addEventListener('click', () => {
     if (state.session.catsA.length > 0 && state.session.catsA.every((c) => !isCatIncluded(c))) {
-      showToast('선택된 세세세목이 없습니다. 세부 설정에서 대조할 비목을 선택해 주세요.', 'warn');
+      showToast('선택된 종비용이 없습니다. 세부 설정에서 대조할 비목을 선택해 주세요.', 'warn');
       return;
     }
     const suggestions = getUnmappedSuggestions(state);
